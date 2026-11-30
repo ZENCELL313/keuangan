@@ -1159,9 +1159,11 @@
                         <form id="formPiutang">
                             <input type="hidden" id="editPiutangId" value="">
                             <div class="form-group">
-                                <label>Nama Peminjam</label>
-                                <input type="text" id="piutangNama" class="form-control" placeholder="Budi, Pak RT..." required>
+                                <label>Nama Peminjam (Otomatis Deteksi Nama Sama)</label>
+                                <input type="text" id="piutangNama" list="piutangBorrowerDatalist" class="form-control" placeholder="Budi, Pak RT..." required oninput="onInputPiutangNama(this.value)">
+                                <datalist id="piutangBorrowerDatalist"></datalist>
                             </div>
+                            <div id="notifPiutangSameNameBox" style="display:none; margin-bottom:8px; padding:7px 9px; border-radius:7px; background:rgba(147,51,234,0.12); border:1px solid #9333EA; color:var(--text); font-size:10px; font-weight:700;"></div>
                             <div class="row-2">
                                 <div class="form-group">
                                     <label>Nominal Utang (Rp)</label>
@@ -1188,8 +1190,11 @@
                     </div>
 
                     <div class="card">
-                        <div class="card-header card-header-purple">
-                            <span>🤝 Rekapan Utang / Piutang</span>
+                        <div class="card-header card-header-purple" style="flex-wrap:wrap; gap:6px;">
+                            <div>
+                                <span id="hdrRekapPiutangTitle">🤝 Rekapan Utang / Piutang</span>
+                                <span style="margin-left:6px; font-size:9.5px; font-weight:normal; background:rgba(255,255,255,0.16); padding:2px 7px; border-radius:4px;">💡 Klik Nama Peminjam untuk buka Rekapan Lanjutan (Ngutang Kapan Aja)</span>
+                            </div>
                             <span id="badgeSisaPiutang" style="font-size:10px; font-family:monospace; background:rgba(255,255,255,0.2); padding:2px 8px; border-radius:5px;">Total Sisa: Rp0</span>
                         </div>
                         <div class="table-responsive">
@@ -1197,8 +1202,8 @@
                                 <thead>
                                     <tr>
                                         <th style="vertical-align:middle;">NO</th>
-                                        <th style="vertical-align:middle;">WAKTU</th>
-                                        <th style="text-align:left; vertical-align:middle;">NAMA</th>
+                                        <th style="vertical-align:middle;">WAKTU TERAKHIR</th>
+                                        <th style="text-align:left; vertical-align:middle;">NAMA (KLIK RINCIAN)</th>
                                         <th style="vertical-align:top; min-width:115px;">
                                             <div>NOMINAL UTANG</div>
                                             <select id="piutangNominalSort" class="th-col-filter" onchange="renderTables()">
@@ -1209,7 +1214,7 @@
                                         </th>
                                         <th style="vertical-align:middle;">DIBAYAR / SISA</th>
                                         <th style="vertical-align:middle;">SUMBER</th>
-                                        <th style="text-align:left; vertical-align:middle;">KET & HISTORY CICILAN</th>
+                                        <th style="text-align:left; vertical-align:middle;">RINGKASAN & REKAPAN LANJUTAN</th>
                                         <th style="vertical-align:middle;">STATUS</th>
                                         <th style="vertical-align:middle;">AKSI</th>
                                     </tr>
@@ -1944,7 +1949,7 @@
 </div>
 
 <!-- POPUP 8: CICILAN / PELUNASAN PIUTANG -->
-<div id="popupCicilPiutang" class="modal-overlay">
+<div id="popupCicilPiutang" class="modal-overlay" style="z-index:1800;">
     <div class="modal-content-popup">
         <div class="modal-header-popup">
             <h3 id="cicilPiutangHeader">💵 Cicilan / Pelunasan Piutang</h3>
@@ -1952,6 +1957,11 @@
         </div>
         <form id="formCicilPiutang">
             <input type="hidden" id="cicilTargetId" value="">
+            <input type="hidden" id="cicilGroupNameKey" value="">
+            <div id="cicilTargetSwitchWrap" class="form-group" style="display:none;">
+                <label id="lblCicilTargetSwitch">Pilih Target Pinjaman yang Akan Dibayar</label>
+                <select id="cicilTargetSwitchSelect" class="form-control" onchange="onChangeCicilTargetSwitch(this.value)"></select>
+            </div>
             <div id="cicilInfoBox" style="padding:8px 10px; border-radius:8px; background:var(--strip-bg); border:1px solid var(--border); margin-bottom:8px; font-size:11px;"></div>
             <div class="form-group">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
@@ -1974,6 +1984,47 @@
             </div>
             <button type="submit" class="btn" style="background-color:#16A34A;">✅ Simpan Pembayaran Piutang</button>
         </form>
+    </div>
+</div>
+
+<!-- POPUP 8B: REKAPAN LANJUTAN UTANG / PIUTANG PER NAMA (DIA NGUTANG KAPAN AJA) -->
+<div id="popupDetailPiutangNama" class="modal-overlay" style="z-index:1650;">
+    <div class="modal-content-popup" style="max-width:860px; border:2px solid #9333EA;">
+        <div class="modal-header-popup">
+            <div>
+                <h3 id="detailPiutangHeaderTitle" style="color:#7E22CE;">📋 REKAPAN LANJUTAN UTANG / PIUTANG</h3>
+                <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">Rincian lengkap riwayat tanggal pinjaman ("Dia Ngutang Kapan Aja") &amp; pembayaran cicilan</div>
+            </div>
+            <button class="btn-close-popup" onclick="closeModal('popupDetailPiutangNama')">&times;</button>
+        </div>
+        <div id="detailPiutangSummaryCards" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(135px, 1fr)); gap:6px; margin-bottom:8px;"></div>
+        <div id="detailPiutangQuickActions" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; padding:8px 10px; border-radius:8px; background:var(--strip-bg); border:1px solid var(--border); margin-bottom:8px;"></div>
+        <div class="card" style="margin-bottom:6px;">
+            <div class="card-header card-header-purple">
+                <span id="detailPiutangTableTitle">🗓️ Rincian Dia Ngutang Kapan Aja</span>
+                <span style="font-size:9.5px; font-weight:normal; opacity:0.9;">Urut #1 Paling Atas (Terbaru)</span>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>NO</th>
+                            <th>KAPAN NGUTANG (WAKTU)</th>
+                            <th>NOMINAL PINJAMAN</th>
+                            <th>DIBAYAR / SISA</th>
+                            <th>SUMBER SALDO</th>
+                            <th style="text-align:left;">KETERANGAN &amp; CICILAN PINJAMAN INI</th>
+                            <th>STATUS</th>
+                            <th>AKSI PER PINJAMAN</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bodyDetailPiutangNama"></tbody>
+                </table>
+            </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; padding-top:6px;">
+            <button type="button" class="btn" style="width:auto; background:#334155; padding:7px 16px;" onclick="closeModal('popupDetailPiutangNama')">Tutup Rekapan Lanjutan</button>
+        </div>
     </div>
 </div>
 
@@ -3359,11 +3410,17 @@
         } else {
             const newPId = Date.now();
             const newTrxId = newPId + 1;
+            const cleanTyped = nama.trim().replace(/\s+/g, ' ');
+            const normKey = cleanTyped.toLowerCase();
+            const existingSame = piutangData.find(p => (p.nama || '').trim().replace(/\s+/g, ' ').toLowerCase() === normKey);
+            const canonicalNama = existingSame ? (existingSame.nama || cleanTyped).trim().replace(/\s+/g, ' ') : cleanTyped;
+            const prevCount = piutangData.filter(p => (p.nama || '').trim().replace(/\s+/g, ' ').toLowerCase() === normKey).length;
+
             piutangData.unshift({
                 id: newPId,
                 waktu: waktuStr,
                 isoDate: todayIso,
-                nama,
+                nama: canonicalNama,
                 nominal: nom,
                 dibayar: 0,
                 cicilan: [],
@@ -3378,25 +3435,222 @@
                 action: 'addTrx',
                 waktu: waktuStr,
                 isoDate: todayIso,
-                keterangan: `${prefixKet} ${nama}${ket ? ' - ' + ket : ''}`,
+                keterangan: `${prefixKet} ${canonicalNama}${ket ? ' - ' + ket : ''}`,
                 jenis: 'PIUTANG',
                 jenisKas: 'TRANSFER',
                 akun: sumber,
                 akunTujuan: 'PIUTANG',
                 nominal: nom
             });
-            addLogEntry('PIUTANG', isTanpaSaldo ? `Catat Piutang (Koreksi): ${nama}` : `Catat Piutang Baru: ${nama}`, isTanpaSaldo ? `Piutang ${formatRp(nom)} dicatat sebagai Koreksi / Audit Data Lama (Tanpa memotong saldo) ➜ Saldo PIUTANG` : `Pinjaman ${formatRp(nom)} dari ${sumber} ➜ Saldo PIUTANG`, 'ADD');
+            addLogEntry('PIUTANG', isTanpaSaldo ? `Catat Piutang (Koreksi): ${canonicalNama}` : `Catat Piutang Baru: ${canonicalNama}`, isTanpaSaldo ? `Piutang ${formatRp(nom)} dicatat sebagai Koreksi / Audit Data Lama (Tanpa memotong saldo) ➜ Saldo PIUTANG` : `Pinjaman ${formatRp(nom)} dari ${sumber} ➜ Saldo PIUTANG`, 'ADD');
+            if (prevCount > 0 && typeof showUpdateToast === 'function') {
+                showUpdateToast(`✅ Nama "${canonicalNama}" terdeteksi! Utang baru otomatis digabung ke rekapan "${canonicalNama}" (Total ${prevCount + 1}x ngutang).`);
+            }
         }
 
         window.cancelEditPiutang();
         saveToFirebase();
+        if (window._activeDetailPiutangKey) {
+            window.renderDetailPiutangModalContent(window._activeDetailPiutangKey);
+        }
     });
+
+    window.getGroupedPiutangList = function(sortMode) {
+        const map = new Map();
+        piutangData.forEach(p => {
+            const cleanName = (p.nama || 'Tanpa Nama').trim().replace(/\s+/g, ' ');
+            const key = cleanName.toLowerCase() || 'tanpa-nama';
+            const totalNom = Number(p.nominal) || 0;
+            const sudahDibayar = p.status === 'LUNAS' ? totalNom : Math.min(totalNom, Number(p.dibayar) || 0);
+            const sisa = Math.max(0, totalNom - sudahDibayar);
+            const sumberLabel = (!p.sumber || p.sumber === 'TANPA SALDO') ? '⚖️ Tanpa Saldo (Koreksi)' : p.sumber;
+            const listCicilan = Array.isArray(p.cicilan) ? p.cicilan : [];
+
+            let grp = map.get(key);
+            if (!grp) {
+                grp = {
+                    nameKey: key,
+                    nama: cleanName,
+                    items: [],
+                    totalNominal: 0,
+                    totalDibayar: 0,
+                    totalSisa: 0,
+                    latestWaktu: p.waktu || '-',
+                    uniqueSumber: [],
+                    allCicilan: []
+                };
+                map.set(key, grp);
+            }
+            grp.items.push(p);
+            grp.totalNominal += totalNom;
+            grp.totalDibayar += sudahDibayar;
+            grp.totalSisa += sisa;
+            if (!grp.uniqueSumber.includes(sumberLabel)) grp.uniqueSumber.push(sumberLabel);
+            listCicilan.forEach(c => {
+                grp.allCicilan.push({
+                    ...c,
+                    pinjamanWaktu: p.waktu,
+                    pinjamanKet: p.keterangan || '-'
+                });
+            });
+        });
+
+        const list = Array.from(map.values());
+        if (sortMode === 'DESC') return [...list].sort((a, b) => b.totalNominal - a.totalNominal);
+        if (sortMode === 'ASC') return [...list].sort((a, b) => a.totalNominal - b.totalNominal);
+        return list;
+    };
+
+    window.onInputPiutangNama = function(val) {
+        const box = document.getElementById('notifPiutangSameNameBox');
+        const btnSubmit = document.getElementById('btnSubmitPiutang');
+        const editId = document.getElementById('editPiutangId')?.value || '';
+        if (!box) return;
+        if (editId) {
+            box.style.display = 'none';
+            return;
+        }
+        const key = (val || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        if (!key) {
+            box.style.display = 'none';
+            if (btnSubmit) btnSubmit.innerText = '+ Catat Piutang';
+            return;
+        }
+        const groups = window.getGroupedPiutangList('DEFAULT');
+        const hit = groups.find(g => g.nameKey === key);
+        if (!hit) {
+            box.style.display = 'none';
+            if (btnSubmit) btnSubmit.innerText = '+ Catat Piutang';
+            return;
+        }
+        if (btnSubmit) btnSubmit.innerText = `+ Tambah ke Rekapan ${hit.nama}`;
+        const safeKey = hit.nameKey.replace(/'/g, "\\'");
+        box.style.display = 'block';
+        box.innerHTML = `
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
+                <div>
+                    🔎 <b>NAMA "${hit.nama.toUpperCase()}" TERDETEKSI SUDAH ADA:</b> Tercatat <b>${hit.items.length}x ngutang</b> (Total Utang: <b>${formatRp(hit.totalNominal)}</b> • Sisa Belum Lunas: <b class="text-debit">${formatRp(hit.totalSisa)}</b>). Utang baru ini akan otomatis digabung ke rekapan <b>${hit.nama}</b>.
+                </div>
+                <button type="button" class="btn" style="width:auto; padding:4px 10px; font-size:9.5px; background:#7E22CE;" onclick="openDetailPiutangNama('${safeKey}')">📋 Lihat Rekapan Lanjutan (${hit.items.length}x)</button>
+            </div>
+        `;
+    };
+
+    window._activeDetailPiutangKey = null;
+    window.openDetailPiutangNama = function(nameKey) {
+        window._activeDetailPiutangKey = nameKey;
+        window.renderDetailPiutangModalContent(nameKey);
+        openModal('popupDetailPiutangNama');
+    };
+
+    window.prefillPiutangNamaFromDetail = function(nama) {
+        closeModal('popupDetailPiutangNama');
+        window.cancelEditPiutang();
+        const elNama = document.getElementById('piutangNama');
+        if (elNama) {
+            elNama.value = nama;
+            window.onInputPiutangNama(nama);
+        }
+        const elNom = document.getElementById('piutangNominalDisplay');
+        if (elNom) elNom.focus();
+    };
+
+    window.renderDetailPiutangModalContent = function(nameKey) {
+        const groups = window.getGroupedPiutangList('DEFAULT');
+        const grp = groups.find(g => g.nameKey === nameKey);
+        if (!grp) {
+            closeModal('popupDetailPiutangNama');
+            return;
+        }
+        const safeNama = grp.nama.replace(/'/g, "\\'");
+        const safeKey = grp.nameKey.replace(/'/g, "\\'");
+        const hdr = document.getElementById('detailPiutangHeaderTitle');
+        if (hdr) hdr.innerHTML = `📋 REKAPAN LANJUTAN: <span style="background:#7E22CE; color:#FFF; padding:2px 8px; border-radius:6px;">👤 ${grp.nama}</span>`;
+        const tblTitle = document.getElementById('detailPiutangTableTitle');
+        if (tblTitle) tblTitle.innerText = `🗓️ Rincian ${grp.nama} Ngutang Kapan Aja (${grp.items.length} Riwayat Pinjaman)`;
+
+        const cardsEl = document.getElementById('detailPiutangSummaryCards');
+        if (cardsEl) {
+            cardsEl.innerHTML = `
+                <div style="padding:8px; border-radius:8px; background:rgba(147,51,234,0.1); border:1px solid rgba(147,51,234,0.35); text-align:center;">
+                    <div style="font-size:9px; font-weight:800; color:#7E22CE;">FREKUENSI NGUTANG</div>
+                    <div style="font-size:13px; font-weight:900; font-family:monospace; margin-top:2px;">${grp.items.length}x Pinjaman</div>
+                </div>
+                <div style="padding:8px; border-radius:8px; background:rgba(225,29,72,0.1); border:1px solid rgba(225,29,72,0.35); text-align:center;">
+                    <div style="font-size:9px; font-weight:800; color:#E11D48;">TOTAL AKUMULASI UTANG</div>
+                    <div style="font-size:13px; font-weight:900; font-family:monospace; color:#E11D48; margin-top:2px;">${formatRp(grp.totalNominal)}</div>
+                </div>
+                <div style="padding:8px; border-radius:8px; background:rgba(22,163,74,0.1); border:1px solid rgba(22,163,74,0.35); text-align:center;">
+                    <div style="font-size:9px; font-weight:800; color:#16A34A;">TOTAL SUDAH DIBAYAR</div>
+                    <div style="font-size:13px; font-weight:900; font-family:monospace; color:#16A34A; margin-top:2px;">${formatRp(grp.totalDibayar)}</div>
+                </div>
+                <div style="padding:8px; border-radius:8px; background:rgba(217,119,6,0.12); border:1px solid rgba(217,119,6,0.4); text-align:center;">
+                    <div style="font-size:9px; font-weight:800; color:#B45309;">TOTAL SISA UTANG</div>
+                    <div style="font-size:13px; font-weight:900; font-family:monospace; color:#E11D48; margin-top:2px;">${formatRp(grp.totalSisa)}</div>
+                </div>
+            `;
+        }
+
+        const actionsEl = document.getElementById('detailPiutangQuickActions');
+        if (actionsEl) {
+            actionsEl.innerHTML = `
+                <span style="font-size:10.5px; font-weight:800;">⚡ Aksi Cepat untuk <b>${grp.nama}</b>:</span>
+                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                    <button type="button" class="btn" style="width:auto; padding:6px 12px; font-size:10px; background:#7E22CE;" onclick="prefillPiutangNamaFromDetail('${safeNama}')">+ Tambah Utang Baru a.n. ${grp.nama}</button>
+                    ${grp.totalSisa > 0 ? `<button type="button" class="btn" style="width:auto; padding:6px 12px; font-size:10px; background:#16A34A;" onclick="openCicilPiutangGroupModal('${safeKey}')">💵 Bayar / Cicil Total Utang (${formatRp(grp.totalSisa)})</button>` : ''}
+                </div>
+            `;
+        }
+
+        const tbody = document.getElementById('bodyDetailPiutangNama');
+        if (tbody) {
+            tbody.innerHTML = grp.items.map((p, idx) => {
+                const totalNom = Number(p.nominal) || 0;
+                const sudahDibayar = p.status === 'LUNAS' ? totalNom : Math.min(totalNom, Number(p.dibayar) || 0);
+                const sisa = Math.max(0, totalNom - sudahDibayar);
+                const isLunas = p.status === 'LUNAS' || sisa <= 0;
+                const listCicilan = Array.isArray(p.cicilan) ? p.cicilan : [];
+                const historyHtml = listCicilan.length > 0
+                    ? `<div style="margin-top:4px; padding-top:4px; border-top:1px dashed var(--border); font-size:9.5px;">
+                        <div style="font-weight:800; color:#15803D;">💵 Dicicil/Dibayar (${listCicilan.length}x):</div>
+                        ${listCicilan.map(c => `<div style="font-family:monospace; color:#15803D;">• ${c.waktu}: <b>+${formatRp(c.nominal)}</b> ➜ ${c.akun || c.akunTujuan}${c.keterangan ? ' (' + c.keterangan + ')' : ''}</div>`).join('')}
+                       </div>`
+                    : '';
+                return `
+                    <tr>
+                        <td style="text-align:center; font-weight:800;">${idx + 1}</td>
+                        <td style="font-weight:700;">${p.waktu}</td>
+                        <td class="text-debit" style="font-weight:800;">${formatRp(totalNom)}</td>
+                        <td>
+                            <div class="text-kredit">Bayar: ${formatRp(sudahDibayar)}</div>
+                            <div class="${sisa > 0 ? 'text-debit' : 'text-muted'}">Sisa: ${formatRp(sisa)}</div>
+                        </td>
+                        <td style="text-align:center;">${(!p.sumber || p.sumber === 'TANPA SALDO') ? '<span style="padding:2px 6px; border-radius:4px; background:#FEF3C7; color:#92400E; border:1px solid #F59E0B; font-size:9px; font-weight:800;">⚖️ Tanpa Saldo (Koreksi)</span>' : p.sumber}</td>
+                        <td style="text-align:left; white-space:normal; min-width:170px;">
+                            <div style="font-weight:700;">${p.keterangan || '-'}</div>
+                            ${historyHtml}
+                        </td>
+                        <td style="text-align:center;">
+                            <span class="${isLunas ? 'badge-lunas' : 'badge-belum'}">${isLunas ? 'LUNAS' : (sudahDibayar > 0 ? 'DICICIL' : 'BELUM LUNAS')}</span>
+                        </td>
+                        <td style="text-align:center;">
+                            ${!isLunas ? `<button class="btn-lunas" onclick="openCicilPiutangModal(${p.id}, true)">💵 Cicil/Lunas</button>` : ''}
+                            <button class="btn-edit" onclick="closeModal('popupDetailPiutangNama'); editPiutangItem(${p.id})">Edit</button>
+                            <button class="btn-delete" onclick="deletePiutangItem(${p.id})">Hapus</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+    };
 
     window.editPiutangItem = function(id) {
         const item = piutangData.find(p => p.id === id);
         if (!item) return;
         document.getElementById('editPiutangId').value = String(item.id);
         document.getElementById('piutangNama').value = item.nama || '';
+        const boxSame = document.getElementById('notifPiutangSameNameBox');
+        if (boxSame) boxSame.style.display = 'none';
         document.getElementById('piutangNominal').value = String(item.nominal || 0);
         document.getElementById('piutangNominalDisplay').value = Number(item.nominal || 0).toLocaleString('id-ID');
         const sumberVal = item.sumber || 'TANPA SALDO';
@@ -3411,6 +3665,8 @@
     window.cancelEditPiutang = function() {
         document.getElementById('editPiutangId').value = '';
         document.getElementById('formPiutang').reset();
+        const boxSame = document.getElementById('notifPiutangSameNameBox');
+        if (boxSame) boxSame.style.display = 'none';
         const defaultSumber = saldoList.find(s => s.trim().toUpperCase() !== 'PIUTANG') || 'TUNAI';
         const selSumber = document.getElementById('piutangSumberSaldo');
         if (selSumber) selSumber.value = defaultSumber;
@@ -3423,19 +3679,103 @@
     };
 
     let activeCicilSisa = 0;
-    window.openCicilPiutangModal = function(id) {
+    window.populateCicilSwitchOptions = function(nameKey, selectedVal) {
+        const groups = window.getGroupedPiutangList('DEFAULT');
+        const grp = groups.find(g => g.nameKey === nameKey);
+        const wrap = document.getElementById('cicilTargetSwitchWrap');
+        const sel = document.getElementById('cicilTargetSwitchSelect');
+        if (!grp || !wrap || !sel) return;
+        const unpaid = grp.items.filter(it => {
+            const nom = Number(it.nominal) || 0;
+            const dib = it.status === 'LUNAS' ? nom : Math.min(nom, Number(it.dibayar) || 0);
+            return it.status !== 'LUNAS' && (nom - dib) > 0;
+        });
+        if (unpaid.length <= 1) {
+            wrap.style.display = 'none';
+            return;
+        }
+        wrap.style.display = 'block';
+        let opts = `<option value="ALL_GROUP" ${selectedVal === 'ALL_GROUP' ? 'selected' : ''}>🔄 Gabungan Semua Utang Aktif (${unpaid.length}x Pinjaman • Sisa: ${formatRp(grp.totalSisa)})</option>`;
+        unpaid.forEach((it, idx) => {
+            const nom = Number(it.nominal) || 0;
+            const dib = Math.min(nom, Number(it.dibayar) || 0);
+            const sisaIt = Math.max(0, nom - dib);
+            opts += `<option value="${it.id}" ${String(selectedVal) === String(it.id) ? 'selected' : ''}>📌 Pinjaman #${idx + 1} (${it.waktu}) — Sisa ${formatRp(sisaIt)} (${it.keterangan || '-'})</option>`;
+        });
+        sel.innerHTML = opts;
+    };
+
+    window.onChangeCicilTargetSwitch = function(val) {
+        const groupKey = document.getElementById('cicilGroupNameKey').value || window._lastCicilBorrowerKey || '';
+        if (val === 'ALL_GROUP' && groupKey) {
+            window.openCicilPiutangGroupModal(groupKey);
+        } else {
+            window.openCicilPiutangModal(Number(val), true);
+        }
+    };
+
+    window.openCicilPiutangGroupModal = function(nameKey) {
+        const groups = window.getGroupedPiutangList('DEFAULT');
+        const grp = groups.find(g => g.nameKey === nameKey);
+        if (!grp) return;
+        const unpaid = grp.items.filter(it => {
+            const nom = Number(it.nominal) || 0;
+            const dib = it.status === 'LUNAS' ? nom : Math.min(nom, Number(it.dibayar) || 0);
+            return it.status !== 'LUNAS' && (nom - dib) > 0;
+        });
+        if (unpaid.length <= 1) {
+            const single = unpaid[0] || grp.items[0];
+            if (single) window.openCicilPiutangModal(single.id, false);
+            return;
+        }
+        window._lastCicilBorrowerKey = grp.nameKey;
+        activeCicilSisa = grp.totalSisa;
+        const firstOpen = unpaid[0];
+        document.getElementById('cicilTargetId').value = String(firstOpen.id);
+        document.getElementById('cicilGroupNameKey').value = grp.nameKey;
+        window.populateCicilSwitchOptions(grp.nameKey, 'ALL_GROUP');
+        document.getElementById('cicilPiutangHeader').innerText = `💵 Cicil / Pelunasan Gabungan: ${grp.nama} (${unpaid.length}x Pinjaman)`;
+        document.getElementById('cicilInfoBox').innerHTML = `
+            <div>Total Akumulasi Piutang: <b>${formatRp(grp.totalNominal)}</b> • Sudah Dibayar: <b class="text-kredit">${formatRp(grp.totalDibayar)}</b></div>
+            <div style="margin-top:2px;">Total Sisa Belum Lunas (${unpaid.length} Pinjaman): <b class="text-debit">${formatRp(grp.totalSisa)}</b></div>
+        `;
+        document.getElementById('cicilNominal').value = String(grp.totalSisa);
+        document.getElementById('cicilNominalDisplay').value = grp.totalSisa.toLocaleString('id-ID');
+        document.getElementById('cicilAkunTujuan').value = (firstOpen.sumber && firstOpen.sumber !== 'PIUTANG' && firstOpen.sumber !== 'TANPA SALDO') ? firstOpen.sumber : 'TUNAI';
+        document.getElementById('cicilKet').value = '';
+        openModal('popupCicilPiutang');
+    };
+
+    window.openCicilPiutangModal = function(id, forceSingleItem) {
         const item = piutangData.find(p => p.id === id);
         if (!item) return;
+        const nameKey = (item.nama || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        window._lastCicilBorrowerKey = nameKey;
+        if (!forceSingleItem) {
+            const groups = window.getGroupedPiutangList('DEFAULT');
+            const grp = groups.find(g => g.nameKey === nameKey);
+            const unpaidCount = (grp?.items || []).filter(it => {
+                const nom = Number(it.nominal) || 0;
+                const dib = it.status === 'LUNAS' ? nom : Math.min(nom, Number(it.dibayar) || 0);
+                return it.status !== 'LUNAS' && (nom - dib) > 0;
+            }).length;
+            if (unpaidCount > 1) {
+                window.openCicilPiutangGroupModal(nameKey);
+                return;
+            }
+        }
         const totalNom = Number(item.nominal) || 0;
         const sudahDibayar = Math.min(totalNom, Number(item.dibayar) || 0);
         const sisa = Math.max(0, totalNom - sudahDibayar);
         activeCicilSisa = sisa;
 
         document.getElementById('cicilTargetId').value = String(item.id);
+        document.getElementById('cicilGroupNameKey').value = '';
+        window.populateCicilSwitchOptions(nameKey, item.id);
         document.getElementById('cicilPiutangHeader').innerText = `💵 Cicil / Pelunasan: ${item.nama}`;
         document.getElementById('cicilInfoBox').innerHTML = `
-            <div>Total Piutang: <b>${formatRp(totalNom)}</b> • Sudah Dibayar: <b class="text-kredit">${formatRp(sudahDibayar)}</b></div>
-            <div style="margin-top:2px;">Sisa Belum Lunas: <b class="text-debit">${formatRp(sisa)}</b></div>
+            <div>Pinjaman Tanggal: <b>${item.waktu}</b> (${item.keterangan || '-'})</div>
+            <div style="margin-top:2px;">Total Piutang: <b>${formatRp(totalNom)}</b> • Sudah Dibayar: <b class="text-kredit">${formatRp(sudahDibayar)}</b> • Sisa: <b class="text-debit">${formatRp(sisa)}</b></div>
         `;
         document.getElementById('cicilNominal').value = String(sisa);
         document.getElementById('cicilNominalDisplay').value = sisa.toLocaleString('id-ID');
@@ -3452,6 +3792,93 @@
 
     document.getElementById('formCicilPiutang').addEventListener('submit', function(e) {
         e.preventDefault();
+        const groupNameKey = document.getElementById('cicilGroupNameKey').value;
+        const akunTujuan = document.getElementById('cicilAkunTujuan').value;
+        const ketCicil = document.getElementById('cicilKet').value.trim();
+        const skrg = new Date();
+        const waktuStr = skrg.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+        const todayIso = getTodayIsoStr();
+        const baseSeed = Date.now();
+
+        if (groupNameKey) {
+            const openOldestFirst = [...piutangData].reverse().filter(p => {
+                const k = (p.nama || '').trim().replace(/\s+/g, ' ').toLowerCase();
+                if (k !== groupNameKey) return false;
+                const nom = Number(p.nominal) || 0;
+                const dib = p.status === 'LUNAS' ? nom : Math.min(nom, Number(p.dibayar) || 0);
+                return p.status !== 'LUNAS' && (nom - dib) > 0;
+            });
+            if (openOldestFirst.length === 0) return;
+            const totalSisaGrp = openOldestFirst.reduce((acc, p) => {
+                const nom = Number(p.nominal) || 0;
+                const dib = Math.min(nom, Number(p.dibayar) || 0);
+                return acc + Math.max(0, nom - dib);
+            }, 0);
+            const bayarNom = Math.min(totalSisaGrp, Math.max(0, parseFloat(document.getElementById('cicilNominal').value) || totalSisaGrp));
+            if (bayarNom <= 0) return;
+
+            let rem = bayarNom;
+            const allocMap = new Map();
+            openOldestFirst.forEach((p, idx) => {
+                if (rem <= 0) return;
+                const nom = Number(p.nominal) || 0;
+                const sudah = Math.min(nom, Number(p.dibayar) || 0);
+                const sisaIt = Math.max(0, nom - sudah);
+                const alloc = Math.min(sisaIt, rem);
+                if (alloc <= 0) return;
+                rem -= alloc;
+                const newDib = sudah + alloc;
+                const isLunasNow = newDib >= nom;
+                const trxId = baseSeed + idx * 2;
+                const cicilanEntry = {
+                    id: trxId,
+                    waktu: waktuStr,
+                    isoDate: todayIso,
+                    nominal: alloc,
+                    akun: akunTujuan,
+                    keterangan: ketCicil || (isLunasNow ? 'Pelunasan (Gabungan)' : 'Cicilan (Gabungan)')
+                };
+                const trxEntry = {
+                    id: trxId,
+                    piutangId: p.id,
+                    action: 'addTrx',
+                    waktu: waktuStr,
+                    isoDate: todayIso,
+                    keterangan: isLunasNow
+                        ? `[PELUNASAN PIUTANG] ${p.nama}${ketCicil ? ' (' + ketCicil + ')' : ''}`
+                        : `[CICILAN PIUTANG] ${p.nama} - Sisa ${formatRp(nom - newDib)}${ketCicil ? ' (' + ketCicil + ')' : ''}`,
+                    jenis: 'PIUTANG',
+                    jenisKas: 'TRANSFER',
+                    akun: 'PIUTANG',
+                    akunTujuan: akunTujuan,
+                    nominal: alloc
+                };
+                allocMap.set(p.id, { newDib, isLunasNow, cicilanEntry, trxEntry });
+            });
+
+            piutangData = piutangData.map(p => {
+                const hit = allocMap.get(p.id);
+                if (!hit) return p;
+                return {
+                    ...p,
+                    dibayar: hit.newDib,
+                    status: hit.isLunasNow ? 'LUNAS' : 'BELUM LUNAS',
+                    cicilan: [...(p.cicilan || []), hit.cicilanEntry]
+                };
+            });
+            Array.from(allocMap.values()).forEach(h => {
+                transaksiJurnal.unshift(h.trxEntry);
+            });
+            const borrowerName = openOldestFirst[0].nama;
+            addLogEntry('PIUTANG', `Pembayaran Gabungan Piutang: ${borrowerName}`, `Diterima ${formatRp(bayarNom)} ke ${akunTujuan}`, 'EDIT');
+            closeModal('popupCicilPiutang');
+            saveToFirebase();
+            if (window._activeDetailPiutangKey) {
+                window.renderDetailPiutangModalContent(window._activeDetailPiutangKey);
+            }
+            return;
+        }
+
         const targetId = Number(document.getElementById('cicilTargetId').value);
         const item = piutangData.find(p => p.id === targetId);
         if (!item) return;
@@ -3462,15 +3889,9 @@
         const bayarNom = Math.min(sisa, Math.max(0, parseFloat(document.getElementById('cicilNominal').value) || sisa));
         if (bayarNom <= 0) return;
 
-        const akunTujuan = document.getElementById('cicilAkunTujuan').value;
-        const ketCicil = document.getElementById('cicilKet').value.trim();
         const newDibayar = sudahDibayar + bayarNom;
         const isNowLunas = newDibayar >= totalNom;
-
-        const skrg = new Date();
-        const waktuStr = skrg.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
-        const todayIso = getTodayIsoStr();
-        const trxId = Date.now();
+        const trxId = baseSeed;
 
         const newCicilanEntry = {
             id: trxId,
@@ -3507,6 +3928,9 @@
         addLogEntry('PIUTANG', isNowLunas ? `Pelunasan Piutang: ${item.nama}` : `Cicilan Piutang: ${item.nama}`, `Diterima ${formatRp(bayarNom)} ke ${akunTujuan}`, 'EDIT');
         closeModal('popupCicilPiutang');
         saveToFirebase();
+        if (window._activeDetailPiutangKey) {
+            window.renderDetailPiutangModalContent(window._activeDetailPiutangKey);
+        }
     });
 
     window.deletePiutangItem = function(id) {
@@ -3526,6 +3950,9 @@
                 });
                 addLogEntry('PIUTANG', `Hapus Piutang: ${target.nama}`, `Nominal ${formatRp(target.nominal)}`, 'DELETE');
                 saveToFirebase();
+                if (window._activeDetailPiutangKey) {
+                    window.renderDetailPiutangModalContent(window._activeDetailPiutangKey);
+                }
             }
         );
     };
@@ -4694,10 +5121,12 @@
         if (valPiutangCard) valPiutangCard.innerText = formatRp(displaySaldo[accPiutang] || 0);
 
         // =====================================================================
-        // RENDER TABEL PIUTANG (DENGAN KOLOM DIBAYAR/SISA & HISTORY CICILAN)
+        // RENDER TABEL PIUTANG (OTOMATIS DETEKSI NAMA SAMA & KLIK REKAPAN LANJUTAN)
         // =====================================================================
         const bPiutang = document.getElementById('bodyPiutang');
         const badgeSisaP = document.getElementById('badgeSisaPiutang');
+        const hdrRekapP = document.getElementById('hdrRekapPiutangTitle');
+        const dlPiutang = document.getElementById('piutangBorrowerDatalist');
         let totalSisaPiutangActive = 0;
         piutangData.forEach(p => {
             if (p.status !== 'LUNAS') {
@@ -4706,51 +5135,91 @@
         });
         if (badgeSisaP) badgeSisaP.innerText = `Total Sisa: ${formatRp(totalSisaPiutangActive)}`;
 
+        const sortModePiutang = document.getElementById('piutangNominalSort')?.value || 'DEFAULT';
+        const groupedPiutang = window.getGroupedPiutangList(sortModePiutang);
+        if (hdrRekapP) {
+            hdrRekapP.innerText = `🤝 Rekapan Utang / Piutang (${groupedPiutang.length} Nama • ${piutangData.length} Riwayat)`;
+        }
+        if (dlPiutang) {
+            dlPiutang.innerHTML = groupedPiutang.map(g => `<option value="${g.nama}">${g.items.length}x Ngutang • Sisa ${formatRp(g.totalSisa)}</option>`).join('');
+        }
+
         if (bPiutang) {
-            if (piutangData.length === 0) {
+            if (groupedPiutang.length === 0) {
                 bPiutang.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:14px; color:var(--text-muted);">Belum ada catatan utang/piutang. Saldo PIUTANG otomatis Rp0.</td></tr>`;
             } else {
-                const sortModePiutang = document.getElementById('piutangNominalSort')?.value || 'DEFAULT';
-                const sortedPiutang = sortModePiutang === 'DESC'
-                    ? [...piutangData].sort((a, b) => (Number(b.nominal) || 0) - (Number(a.nominal) || 0))
-                    : sortModePiutang === 'ASC'
-                    ? [...piutangData].sort((a, b) => (Number(a.nominal) || 0) - (Number(b.nominal) || 0))
-                    : piutangData;
+                bPiutang.innerHTML = groupedPiutang.map((g, idx) => {
+                    const totalNom = g.totalNominal;
+                    const sudahDibayar = g.totalDibayar;
+                    const sisa = g.totalSisa;
+                    const isLunas = sisa <= 0;
+                    const countPinjaman = g.items.length;
+                    const singleItem = g.items[0];
+                    const safeKey = g.nameKey.replace(/'/g, "\\'");
 
-                bPiutang.innerHTML = sortedPiutang.map((p, idx) => {
-                    const totalNom = Number(p.nominal) || 0;
-                    const sudahDibayar = p.status === 'LUNAS' ? totalNom : Math.min(totalNom, Number(p.dibayar) || 0);
-                    const sisa = Math.max(0, totalNom - sudahDibayar);
-                    const isLunas = p.status === 'LUNAS' || sisa <= 0;
-                    const listCicilan = Array.isArray(p.cicilan) ? p.cicilan : [];
-                    const historyHtml = listCicilan.length > 0
+                    const sumberHtml = g.uniqueSumber.map(sLbl =>
+                        sLbl.includes('Tanpa Saldo')
+                            ? `<span style="display:inline-block; margin:1px 0; padding:2px 6px; border-radius:4px; background:#FEF3C7; color:#92400E; border:1px solid #F59E0B; font-size:9px; font-weight:800;">${sLbl}</span>`
+                            : `<div style="font-weight:700; font-size:10px;">${sLbl}</div>`
+                    ).join('');
+
+                    const ringkasanPinjamanHtml = countPinjaman === 1
+                        ? `<div style="font-weight:700;">${singleItem.keterangan || '-'}</div>`
+                        : `<div style="font-size:9.5px;">
+                            <div style="font-weight:800; color:#7E22CE;">📌 ${countPinjaman} Riwayat Pinjaman (Terbaru di Atas):</div>
+                            ${g.items.slice(0, 2).map((it, iIdx) => `<div style="font-family:monospace; font-size:9px;">${iIdx + 1}. ${it.waktu}: <b>${formatRp(it.nominal)}</b> (${it.keterangan || '-'})</div>`).join('')}
+                            ${countPinjaman > 2 ? `<div style="font-size:9px; font-style:italic; color:var(--text-muted);">...dan ${countPinjaman - 2} pinjaman lainnya</div>` : ''}
+                           </div>`;
+
+                    const historyHtml = g.allCicilan.length > 0
                         ? `<div style="margin-top:4px; padding-top:4px; border-top:1px dashed var(--border); font-size:9.5px;">
-                            <div style="font-weight:800; color:#9333EA;">📋 History Cicilan (${listCicilan.length}x):</div>
-                            ${listCicilan.map(c => `<div style="font-family:monospace; color:#15803D;">• ${c.waktu}: <b>+${formatRp(c.nominal)}</b> ➜ ${c.akun}${c.keterangan ? ' (' + c.keterangan + ')' : ''}</div>`).join('')}
+                            <div style="font-weight:800; color:#15803D;">💵 History Cicilan (${g.allCicilan.length}x):</div>
+                            ${g.allCicilan.slice(-2).map(c => `<div style="font-family:monospace; color:#15803D;">• ${c.waktu}: <b>+${formatRp(c.nominal)}</b> ➜ ${c.akun || c.akunTujuan}${c.keterangan ? ' (' + c.keterangan + ')' : ''}</div>`).join('')}
                            </div>`
                         : '';
+
                     return `
                         <tr>
                             <td style="text-align:center; font-weight:800;">${idx + 1}</td>
-                            <td>${p.waktu}</td>
-                            <td style="text-align:left; font-weight:800;">${p.nama}</td>
-                            <td class="text-debit">${formatRp(totalNom)}</td>
+                            <td>
+                                <div>${g.latestWaktu}</div>
+                                ${countPinjaman > 1 ? `<div style="font-size:9px; font-weight:800; color:#7E22CE;">📌 ${countPinjaman}x Pinjaman</div>` : ''}
+                            </td>
+                            <td style="text-align:left;">
+                                <button type="button" onclick="openDetailPiutangNama('${safeKey}')" style="text-align:left; padding:4px 8px; border-radius:7px; border:1px solid #C084FC; background:rgba(147,51,234,0.08); color:var(--text); cursor:pointer; display:flex; flex-direction:column; gap:2px;">
+                                    <span style="font-weight:800; font-size:11px; display:flex; align-items:center; gap:5px;">
+                                        <span>👤 ${g.nama}</span>
+                                        <span style="background:#7E22CE; color:#FFF; font-size:9px; padding:1px 6px; border-radius:10px;">${countPinjaman}x</span>
+                                    </span>
+                                    <span style="font-size:9px; font-weight:800; color:#7E22CE;">📋 Klik lihat ngutang kapan aja ➔</span>
+                                </button>
+                            </td>
+                            <td class="text-debit">
+                                <div style="font-weight:800;">${formatRp(totalNom)}</div>
+                                ${countPinjaman > 1 ? `<div style="font-size:8.5px; color:var(--text-muted);">Total ${countPinjaman}x ngutang</div>` : ''}
+                            </td>
                             <td>
                                 <div class="text-kredit">Bayar: ${formatRp(sudahDibayar)}</div>
                                 <div class="${sisa > 0 ? 'text-debit' : 'text-muted'}">Sisa: ${formatRp(sisa)}</div>
                             </td>
-                            <td style="text-align:center;">${(!p.sumber || p.sumber === 'TANPA SALDO') ? '<span style="padding:2px 6px; border-radius:4px; background:#FEF3C7; color:#92400E; border:1px solid #F59E0B; font-size:9px; font-weight:800;">⚖️ Tanpa Saldo (Koreksi)</span>' : p.sumber}</td>
-                            <td style="text-align:left; white-space:normal; min-width:180px;">
-                                <div>${p.keterangan || '-'}</div>
+                            <td style="text-align:center;">${sumberHtml}</td>
+                            <td style="text-align:left; white-space:normal; min-width:190px;">
+                                ${ringkasanPinjamanHtml}
                                 ${historyHtml}
+                                <div style="margin-top:3px;">
+                                    <a href="javascript:void(0)" onclick="openDetailPiutangNama('${safeKey}')" style="font-size:9px; font-weight:800; color:#7E22CE; text-decoration:underline;">🔍 Buka Rekapan Lanjutan (${countPinjaman} pinjaman)</a>
+                                </div>
                             </td>
                             <td style="text-align:center;">
                                 <span class="${isLunas ? 'badge-lunas' : 'badge-belum'}">${isLunas ? 'LUNAS' : (sudahDibayar > 0 ? 'DICICIL' : 'BELUM LUNAS')}</span>
                             </td>
                             <td style="text-align:center;">
-                                ${!isLunas ? `<button class="btn-lunas" onclick="openCicilPiutangModal(${p.id})">💵 Cicil/Lunas</button>` : ''}
-                                <button class="btn-edit" onclick="editPiutangItem(${p.id})">Edit</button>
-                                <button class="btn-delete" onclick="deletePiutangItem(${p.id})">Hapus</button>
+                                <button class="btn-edit" style="background:#7E22CE; color:#FFF;" onclick="openDetailPiutangNama('${safeKey}')">📋 Rincian (${countPinjaman})</button>
+                                ${!isLunas ? `<button class="btn-lunas" onclick="openCicilPiutangGroupModal('${safeKey}')">💵 Cicil/Lunas</button>` : ''}
+                                ${countPinjaman === 1 ? `
+                                    <button class="btn-edit" onclick="editPiutangItem(${singleItem.id})">Edit</button>
+                                    <button class="btn-delete" onclick="deletePiutangItem(${singleItem.id})">Hapus</button>
+                                ` : ''}
                             </td>
                         </tr>
                     `;
