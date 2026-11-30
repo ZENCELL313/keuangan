@@ -1165,8 +1165,11 @@
                                 </div>
                                 <div class="form-group">
                                     <label>Keluar Dari Saldo (Sumber Pinjaman)</label>
-                                    <select id="piutangSumberSaldo" class="form-control" required></select>
+                                    <select id="piutangSumberSaldo" class="form-control" onchange="onChangePiutangSumber(this.value)"></select>
                                 </div>
+                            </div>
+                            <div id="notifPiutangKoreksiBox" style="display:none; margin-bottom:8px; padding:7px 9px; border-radius:7px; background:rgba(245,158,11,0.14); border:1px solid #F59E0B; color:#B45309; font-size:10px; font-weight:700;">
+                                🔔 <b>NOTIFIKASI KOREKSI (AUDIT / DATA LAMA):</b> Piutang ini tercatat sebagai <b>Koreksi</b> dan langsung menambah <b>Saldo PIUTANG</b> tanpa memotong/mengurangi saldo kas atau bank manapun.
                             </div>
                             <div class="form-group">
                                 <label>Keterangan</label>
@@ -3284,13 +3287,22 @@
     // =========================================================================
     // PIUTANG / UTANG (OTOMATIS SINKRON KE SALDO PIUTANG + FITUR CICIL & EDIT)
     // =========================================================================
+    window.onChangePiutangSumber = function(val) {
+        const box = document.getElementById('notifPiutangKoreksiBox');
+        if (box) {
+            box.style.display = (!val || val === 'TANPA SALDO') ? 'block' : 'none';
+        }
+    };
+
     document.getElementById('formPiutang').addEventListener('submit', function(e) {
         e.preventDefault();
         const editId = document.getElementById('editPiutangId').value;
         const nama = document.getElementById('piutangNama').value.trim();
         const nom = parseFloat(document.getElementById('piutangNominal').value) || 0;
-        const sumber = document.getElementById('piutangSumberSaldo').value;
-        const ket = document.getElementById('piutangKet').value.trim();
+        const rawSumber = document.getElementById('piutangSumberSaldo').value;
+        const isTanpaSaldo = !rawSumber || rawSumber === 'TANPA SALDO';
+        const sumber = isTanpaSaldo ? 'TANPA SALDO' : rawSumber;
+        const ket = document.getElementById('piutangKet').value.trim() || (isTanpaSaldo ? 'Koreksi / Audit Data Lama' : '');
 
         if (!nama || nom <= 0) {
             alert('Masukkan nama peminjam dan nominal utang lebih dari 0!');
@@ -3300,6 +3312,7 @@
         const skrg = new Date();
         const waktuStr = skrg.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
         const todayIso = getTodayIsoStr();
+        const prefixKet = isTanpaSaldo ? '[PIUTANG - KOREKSI]' : '[PIUTANG]';
 
         if (editId) {
             const numId = Number(editId);
@@ -3319,7 +3332,7 @@
                     if ((oldItem.trxId && t.id === oldItem.trxId) || (t.piutangId === numId && t.jenis === 'PIUTANG')) {
                         return {
                             ...t,
-                            keterangan: `[PIUTANG] ${nama}${ket ? ' - ' + ket : ''}`,
+                            keterangan: `${prefixKet} ${nama}${ket ? ' - ' + ket : ''}`,
                             jenis: 'PIUTANG',
                             jenisKas: 'TRANSFER',
                             akun: sumber,
@@ -3329,7 +3342,7 @@
                     }
                     return t;
                 });
-                addLogEntry('PIUTANG', `Edit Piutang: ${nama}`, `Nominal: ${formatRp(nom)} • Sumber: ${sumber}`, 'EDIT');
+                addLogEntry('PIUTANG', isTanpaSaldo ? `Edit Piutang (Koreksi): ${nama}` : `Edit Piutang: ${nama}`, isTanpaSaldo ? `Nominal: ${formatRp(nom)} • Koreksi / Tanpa Potong Saldo` : `Nominal: ${formatRp(nom)} • Sumber: ${sumber}`, 'EDIT');
             }
         } else {
             const newPId = Date.now();
@@ -3353,14 +3366,14 @@
                 action: 'addTrx',
                 waktu: waktuStr,
                 isoDate: todayIso,
-                keterangan: `[PIUTANG] ${nama}${ket ? ' - ' + ket : ''}`,
+                keterangan: `${prefixKet} ${nama}${ket ? ' - ' + ket : ''}`,
                 jenis: 'PIUTANG',
                 jenisKas: 'TRANSFER',
                 akun: sumber,
                 akunTujuan: 'PIUTANG',
                 nominal: nom
             });
-            addLogEntry('PIUTANG', `Catat Piutang Baru: ${nama}`, `Pinjaman ${formatRp(nom)} dari ${sumber} ➜ Saldo PIUTANG`, 'ADD');
+            addLogEntry('PIUTANG', isTanpaSaldo ? `Catat Piutang (Koreksi): ${nama}` : `Catat Piutang Baru: ${nama}`, isTanpaSaldo ? `Piutang ${formatRp(nom)} dicatat sebagai Koreksi / Audit Data Lama (Tanpa memotong saldo) ➜ Saldo PIUTANG` : `Pinjaman ${formatRp(nom)} dari ${sumber} ➜ Saldo PIUTANG`, 'ADD');
         }
 
         window.cancelEditPiutang();
@@ -3374,7 +3387,9 @@
         document.getElementById('piutangNama').value = item.nama || '';
         document.getElementById('piutangNominal').value = String(item.nominal || 0);
         document.getElementById('piutangNominalDisplay').value = Number(item.nominal || 0).toLocaleString('id-ID');
-        document.getElementById('piutangSumberSaldo').value = item.sumber || 'TUNAI';
+        const sumberVal = item.sumber || 'TANPA SALDO';
+        document.getElementById('piutangSumberSaldo').value = sumberVal;
+        window.onChangePiutangSumber(sumberVal);
         document.getElementById('piutangKet').value = item.keterangan || '';
         document.getElementById('piutangFormHeader').innerText = '✏️ Edit Data Utang / Piutang';
         document.getElementById('btnSubmitPiutang').innerText = '💾 Simpan Perubahan';
@@ -3384,6 +3399,10 @@
     window.cancelEditPiutang = function() {
         document.getElementById('editPiutangId').value = '';
         document.getElementById('formPiutang').reset();
+        const defaultSumber = saldoList.find(s => s.trim().toUpperCase() !== 'PIUTANG') || 'TUNAI';
+        const selSumber = document.getElementById('piutangSumberSaldo');
+        if (selSumber) selSumber.value = defaultSumber;
+        window.onChangePiutangSumber(defaultSumber);
         document.getElementById('piutangNominal').value = '0';
         document.getElementById('piutangNominalDisplay').value = '';
         document.getElementById('piutangFormHeader').innerText = '+ Input Utang / Piutang Baru';
@@ -3408,7 +3427,7 @@
         `;
         document.getElementById('cicilNominal').value = String(sisa);
         document.getElementById('cicilNominalDisplay').value = sisa.toLocaleString('id-ID');
-        document.getElementById('cicilAkunTujuan').value = (item.sumber && item.sumber !== 'PIUTANG') ? item.sumber : 'TUNAI';
+        document.getElementById('cicilAkunTujuan').value = (item.sumber && item.sumber !== 'PIUTANG' && item.sumber !== 'TANPA SALDO') ? item.sumber : 'TUNAI';
         document.getElementById('cicilKet').value = '';
         openModal('popupCicilPiutang');
     };
@@ -3700,10 +3719,23 @@
         ['piutangSumberSaldo', 'cicilAkunTujuan'].forEach(id => {
             const el = document.getElementById(id);
             if (!el) return;
+            const prevVal = el.value;
             el.innerHTML = '';
-            saldoList.filter(s => s.trim().toUpperCase() !== 'PIUTANG').forEach(s => {
+            if (id === 'piutangSumberSaldo') {
+                el.innerHTML += '<option value="TANPA SALDO">-- Kosongkan / Tanpa Pilih Saldo (Koreksi Data Lama) --</option>';
+            }
+            const validSaldos = saldoList.filter(s => s.trim().toUpperCase() !== 'PIUTANG');
+            validSaldos.forEach(s => {
                 el.innerHTML += `<option value="${s}">${s}</option>`;
             });
+            if (id === 'piutangSumberSaldo') {
+                el.value = (prevVal && (prevVal === 'TANPA SALDO' || validSaldos.includes(prevVal)))
+                    ? prevVal
+                    : (validSaldos[0] || 'TUNAI');
+                if (typeof window.onChangePiutangSumber === 'function') {
+                    window.onChangePiutangSumber(el.value);
+                }
+            }
         });
 
         const fMasuk = document.getElementById('masukFilterJurnal');
@@ -4430,11 +4462,13 @@
                 else totKeluar += nom;
             }
 
-            const ketMasuk = (t.jenisKas === 'TRANSFER' || t.jenis === 'PINDAH SALDO' || t.jenis === 'PIUTANG') ? (t.akunTujuan || '-') : (isMasuk ? t.akun : '-');
-            const nomMasuk = ((t.jenisKas === 'TRANSFER' || t.jenis === 'PINDAH SALDO' || t.jenis === 'PIUTANG') || isMasuk) ? formatRp(nom) : '-';
-            const ketKeluar = (t.jenisKas === 'TRANSFER' || t.jenis === 'PINDAH SALDO' || t.jenis === 'PIUTANG') ? t.akun : (!isMasuk ? t.akun : '-');
-            const nomKeluar = ((t.jenisKas === 'TRANSFER' || t.jenis === 'PINDAH SALDO' || t.jenis === 'PIUTANG') || !isMasuk) ? formatRp(nom) : '-';
-            const selisihText = (t.jenisKas === 'TRANSFER' || t.jenis === 'PINDAH SALDO' || t.jenis === 'PIUTANG') ? '⇄ Rp0' : (isTitipanTrx ? '🏦 Titipan' : (isMasuk ? '+' + formatRp(nom) : '-' + formatRp(nom)));
+            const isTransferType = t.jenisKas === 'TRANSFER' || t.jenis === 'PINDAH SALDO' || t.jenis === 'PIUTANG';
+            const isTanpaSaldoTransfer = isTransferType && (!t.akun || t.akun === 'TANPA SALDO');
+            const ketMasuk = isTransferType ? (t.akunTujuan || '-') : (isMasuk ? t.akun : '-');
+            const nomMasuk = (isTransferType || isMasuk) ? formatRp(nom) : '-';
+            const ketKeluar = isTanpaSaldoTransfer ? '⚖️ Koreksi (Tanpa Saldo)' : (isTransferType ? t.akun : (!isMasuk ? t.akun : '-'));
+            const nomKeluar = isTanpaSaldoTransfer ? '-' : ((isTransferType || !isMasuk) ? formatRp(nom) : '-');
+            const selisihText = isTransferType ? '⇄ Rp0' : (isTitipanTrx ? '🏦 Titipan' : (isMasuk ? '+' + formatRp(nom) : '-' + formatRp(nom)));
 
             return `
                 <tr>
@@ -4686,7 +4720,7 @@
                                 <div class="text-kredit">Bayar: ${formatRp(sudahDibayar)}</div>
                                 <div class="${sisa > 0 ? 'text-debit' : 'text-muted'}">Sisa: ${formatRp(sisa)}</div>
                             </td>
-                            <td style="text-align:center;">${p.sumber}</td>
+                            <td style="text-align:center;">${(!p.sumber || p.sumber === 'TANPA SALDO') ? '<span style="padding:2px 6px; border-radius:4px; background:#FEF3C7; color:#92400E; border:1px solid #F59E0B; font-size:9px; font-weight:800;">⚖️ Tanpa Saldo (Koreksi)</span>' : p.sumber}</td>
                             <td style="text-align:left; white-space:normal; min-width:180px;">
                                 <div>${p.keterangan || '-'}</div>
                                 ${historyHtml}
