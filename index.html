@@ -377,9 +377,14 @@
             outline: none;
         }
 
-        .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; background: var(--strip-bg); padding: 4px; border-radius: 9px; margin-bottom: 8px; }
-        .sub-tab-btn { padding: 6px; border: none; background: transparent; font-size: 10px; font-weight: 800; color: var(--text-muted); border-radius: 6px; cursor: pointer; text-transform: uppercase; }
-        .sub-tab-btn.active { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+        .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--strip-bg); padding: 5px; border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--strip-border); }
+        #page-piutang .sub-tabs { grid-template-columns: repeat(2, 1fr); }
+        .sub-tab-btn { padding: 8px 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.45); font-size: 10.5px; font-weight: 800; color: var(--text-muted); border-radius: 8px; cursor: pointer; text-transform: uppercase; transition: all 0.2s ease; }
+        [data-theme="dark"] .sub-tab-btn { background: rgba(15, 23, 42, 0.45); }
+        .sub-tab-btn.active { background: linear-gradient(135deg, #0284C7, #0369A1); color: #FFFFFF; border: 2px solid #7DD3FC; box-shadow: 0 3px 10px rgba(2, 132, 199, 0.3); }
+        #btnSubPiutangList.active { background: linear-gradient(135deg, #9333EA, #7E22CE); color: #FFFFFF; border: 2px solid #D8B4FE; box-shadow: 0 4px 12px rgba(147, 51, 234, 0.38); }
+        #btnSubTitipanDeposito.active { background: linear-gradient(135deg, #D97706, #B45309); color: #FFFFFF; border: 2px solid #FDE68A; box-shadow: 0 4px 12px rgba(217, 119, 6, 0.38); }
+        .sub-tab-btn.active::before { content: "● "; color: #FDE047; font-size: 10px; }
 
         .page-view { display: none; }
         .page-view.active { display: block; }
@@ -1191,15 +1196,22 @@
                             <table>
                                 <thead>
                                     <tr>
-                                        <th>NO</th>
-                                        <th>WAKTU</th>
-                                        <th style="text-align:left;">NAMA</th>
-                                        <th>NOMINAL UTANG</th>
-                                        <th>DIBAYAR / SISA</th>
-                                        <th>SUMBER</th>
-                                        <th style="text-align:left;">KET & HISTORY CICILAN</th>
-                                        <th>STATUS</th>
-                                        <th>AKSI</th>
+                                        <th style="vertical-align:middle;">NO</th>
+                                        <th style="vertical-align:middle;">WAKTU</th>
+                                        <th style="text-align:left; vertical-align:middle;">NAMA</th>
+                                        <th style="vertical-align:top; min-width:115px;">
+                                            <div>NOMINAL UTANG</div>
+                                            <select id="piutangNominalSort" class="th-col-filter" onchange="renderTables()">
+                                                <option value="DEFAULT">↕️ Default</option>
+                                                <option value="DESC">⬇️ Terbesar</option>
+                                                <option value="ASC">⬆️ Terkecil</option>
+                                            </select>
+                                        </th>
+                                        <th style="vertical-align:middle;">DIBAYAR / SISA</th>
+                                        <th style="vertical-align:middle;">SUMBER</th>
+                                        <th style="text-align:left; vertical-align:middle;">KET & HISTORY CICILAN</th>
+                                        <th style="vertical-align:middle;">STATUS</th>
+                                        <th style="vertical-align:middle;">AKSI</th>
                                     </tr>
                                 </thead>
                                 <tbody id="bodyPiutang"></tbody>
@@ -4455,7 +4467,7 @@
             const isMasuk = t.jenisKas === 'MASUK';
             const origIdx = t.originalIndex;
             const nom = Number(t.nominal) || 0;
-            const nomorUrutPeriode = filteredList.length - filteredIdx;
+            const nomorUrutPeriode = filteredIdx + 1;
 
             if (!isTransfer) {
                 if (isMasuk) totMasuk += nom;
@@ -4698,7 +4710,14 @@
             if (piutangData.length === 0) {
                 bPiutang.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:14px; color:var(--text-muted);">Belum ada catatan utang/piutang. Saldo PIUTANG otomatis Rp0.</td></tr>`;
             } else {
-                bPiutang.innerHTML = piutangData.map((p, idx) => {
+                const sortModePiutang = document.getElementById('piutangNominalSort')?.value || 'DEFAULT';
+                const sortedPiutang = sortModePiutang === 'DESC'
+                    ? [...piutangData].sort((a, b) => (Number(b.nominal) || 0) - (Number(a.nominal) || 0))
+                    : sortModePiutang === 'ASC'
+                    ? [...piutangData].sort((a, b) => (Number(a.nominal) || 0) - (Number(b.nominal) || 0))
+                    : piutangData;
+
+                bPiutang.innerHTML = sortedPiutang.map((p, idx) => {
                     const totalNom = Number(p.nominal) || 0;
                     const sudahDibayar = p.status === 'LUNAS' ? totalNom : Math.min(totalNom, Number(p.dibayar) || 0);
                     const sisa = Math.max(0, totalNom - sudahDibayar);
@@ -4712,7 +4731,7 @@
                         : '';
                     return `
                         <tr>
-                            <td style="text-align:center; font-weight:800;">${piutangData.length - idx}</td>
+                            <td style="text-align:center; font-weight:800;">${idx + 1}</td>
                             <td>${p.waktu}</td>
                             <td style="text-align:left; font-weight:800;">${p.nama}</td>
                             <td class="text-debit">${formatRp(totalNom)}</td>
@@ -4986,10 +5005,18 @@
 
         window.recalcBungaTitipanPreview();
 
-        // Build chronological ledger per Titipan account
+        // Build chronological ledger per Titipan account (sorted oldest to newest by date, then newest transaction at top)
         const chronological = transaksiJurnal
-            .map((t, idx) => ({ ...t, origIdx: idx }))
-            .reverse();
+            .map((t, idx) => ({
+                ...t,
+                origIdx: idx,
+                cleanIso: extractIsoDate(t.isoDate, t.waktu),
+                chronoRank: transaksiJurnal.length - idx
+            }))
+            .sort((a, b) => {
+                if (a.cleanIso !== b.cleanIso) return a.cleanIso.localeCompare(b.cleanIso);
+                return a.chronoRank - b.chronoRank;
+            });
 
         const ledgerByAcc = {};
         const summaryByAcc = {};
@@ -5004,6 +5031,8 @@
                 items.push({
                     origIdx: -1,
                     waktu: 'Saldo Awal',
+                    cleanIso: '0000-00-00',
+                    chronoRank: -1,
                     akunTitipan: acc,
                     keterangan: `[SALDO AWAL] Posisi Saldo Awal ${acc}`,
                     masuk: awal > 0 ? awal : 0,
@@ -5012,7 +5041,7 @@
                     isSaldoAwal: true
                 });
             }
-            chronological.forEach(t => {
+            chronological.forEach((t, cIdx) => {
                 const nom = Number(t.nominal) || 0;
                 const isT = t.jenisKas === 'TRANSFER' || t.jenis === 'PINDAH SALDO' || t.jenis === 'PIUTANG';
                 let masuk = 0, keluar = 0, touched = false;
@@ -5030,6 +5059,8 @@
                     items.push({
                         origIdx: t.origIdx,
                         waktu: t.waktu,
+                        cleanIso: t.cleanIso,
+                        chronoRank: cIdx + 1,
                         akunTitipan: acc,
                         keterangan: t.keterangan,
                         masuk,
@@ -5074,20 +5105,29 @@
         const filterAcc = document.getElementById('filterLedgerTitipanSelect')?.value || 'ALL';
         const bLedger = document.getElementById('bodyTitipanLedger');
         if (bLedger) {
-            let rows = [];
+            let rawRows = [];
             if (filterAcc !== 'ALL' && ledgerByAcc[filterAcc]) {
-                rows = ledgerByAcc[filterAcc];
+                rawRows = [...ledgerByAcc[filterAcc]];
             } else {
                 allTitipan.forEach(acc => {
-                    (ledgerByAcc[acc] || []).forEach(r => rows.push(r));
+                    (ledgerByAcc[acc] || []).forEach(r => rawRows.push(r));
                 });
             }
+            const mutasiRows = rawRows
+                .filter(r => !r.isSaldoAwal)
+                .sort((a, b) => {
+                    if (a.cleanIso !== b.cleanIso) return b.cleanIso.localeCompare(a.cleanIso);
+                    return b.chronoRank - a.chronoRank;
+                });
+            const awalRows = rawRows.filter(r => r.isSaldoAwal);
+            const rows = [...mutasiRows, ...awalRows];
+
             if (rows.length === 0) {
                 bLedger.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:14px; color:var(--text-muted);">Belum ada riwayat mutasi untuk akun titipan ini.</td></tr>`;
             } else {
                 bLedger.innerHTML = rows.map((r, idx) => `
                     <tr>
-                        <td style="text-align:center; font-weight:800;">${rows.length - idx}</td>
+                        <td style="text-align:center; font-weight:800;">${r.isSaldoAwal ? 'AWAL' : (idx + 1)}</td>
                         <td>${r.waktu}</td>
                         <td style="text-align:center; font-weight:800;">${r.akunTitipan}</td>
                         <td style="text-align:left; font-weight:700;">${r.keterangan}</td>
