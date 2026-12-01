@@ -377,11 +377,13 @@
             outline: none;
         }
 
-        .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--strip-bg); padding: 5px; border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--strip-border); }
+        .sub-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--strip-bg); padding: 5px; border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--strip-border); }
+        @media (max-width: 640px) { .sub-tabs { grid-template-columns: repeat(2, 1fr); } }
         #page-piutang .sub-tabs { grid-template-columns: repeat(2, 1fr); }
         .sub-tab-btn { padding: 8px 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.45); font-size: 10.5px; font-weight: 800; color: var(--text-muted); border-radius: 8px; cursor: pointer; text-transform: uppercase; transition: all 0.2s ease; }
         [data-theme="dark"] .sub-tab-btn { background: rgba(15, 23, 42, 0.45); }
         .sub-tab-btn.active { background: linear-gradient(135deg, #0284C7, #0369A1); color: #FFFFFF; border: 2px solid #7DD3FC; box-shadow: 0 3px 10px rgba(2, 132, 199, 0.3); }
+        #btnSubFastMoney.active { background: linear-gradient(135deg, #0D9488, #0F766E); color: #FFFFFF; border: 2px solid #5EEAD4; box-shadow: 0 3px 10px rgba(13, 148, 136, 0.35); }
         #btnSubPiutangList.active { background: linear-gradient(135deg, #9333EA, #7E22CE); color: #FFFFFF; border: 2px solid #D8B4FE; box-shadow: 0 4px 12px rgba(147, 51, 234, 0.38); }
         #btnSubTitipanDeposito.active { background: linear-gradient(135deg, #D97706, #B45309); color: #FFFFFF; border: 2px solid #FDE68A; box-shadow: 0 4px 12px rgba(217, 119, 6, 0.38); }
         .sub-tab-btn.active::before { content: "● "; color: #FDE047; font-size: 10px; }
@@ -996,10 +998,10 @@
                             <div class="grad-val" id="topPengeluaranHariIni">Rp0</div>
                         </div>
                     </div>
-                    <div class="grad-card grad-card-teal" onclick="toggleLeftDrawer()">
+                    <div class="grad-card grad-card-teal" onclick="switchMainPage('page-laporan', 'sub-fast-money')" title="Klik untuk buka Laporan & Grafik Kurva Harian Fast Money">
                         <div class="grad-icon-box">⚡</div>
                         <div class="grad-info">
-                            <div class="grad-lbl">Fast Money</div>
+                            <div class="grad-lbl">Fast Money 📈</div>
                             <div class="grad-val" id="topFastMoney">Rp0</div>
                         </div>
                     </div>
@@ -1369,8 +1371,57 @@
             <div id="page-laporan" class="page-view">
                 <div class="sub-tabs">
                     <button id="btnSubHarian" class="sub-tab-btn active" onclick="switchReportSubTab('sub-rekap-harian', this)">📅 Rekap Harian</button>
+                    <button id="btnSubFastMoney" class="sub-tab-btn" onclick="switchReportSubTab('sub-fast-money', this)">⚡ Kurva Fast Money</button>
                     <button id="btnSubPembukuan" class="sub-tab-btn" onclick="switchReportSubTab('sub-pembukuan', this)">📊 Pembukuan</button>
                     <button id="btnSubSaldo" class="sub-tab-btn" onclick="switchReportSubTab('sub-saldo', this)">💰 Rekap Saldo</button>
+                </div>
+
+                <div id="sub-fast-money" class="sub-view">
+                    <div class="card">
+                        <div class="card-header" style="background:linear-gradient(90deg, #138A72 0%, #1AA88A 100%); color:#FFF; flex-wrap:wrap; gap:6px;">
+                            <span>⚡ LAPORAN KHUSUS & KURVA HARIAN FAST MONEY (UANG BEBAS / TABUNGAN & MODAL)</span>
+                            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px;">
+                                <button type="button" id="btnFmPeriod_7D" class="btn-strip-action" onclick="setFastMoneyPeriod('7D')">7 Hari</button>
+                                <button type="button" id="btnFmPeriod_14D" class="btn-strip-action" onclick="setFastMoneyPeriod('14D')">14 Hari</button>
+                                <button type="button" id="btnFmPeriod_30D" class="btn-strip-action" onclick="setFastMoneyPeriod('30D')">30 Hari</button>
+                                <button type="button" id="btnFmPeriod_MONTH" class="btn-strip-action" onclick="setFastMoneyPeriod('MONTH')">Per Bulan</button>
+                                <button type="button" id="btnFmPeriod_ALL" class="btn-strip-action" onclick="setFastMoneyPeriod('ALL')">Semua</button>
+                                <input type="month" id="fastMoneyMonthPicker" class="filter-input" style="display:none;" onchange="renderFastMoneySection()">
+                            </div>
+                        </div>
+                        <div id="fastMoneyKpiGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:8px; margin-bottom:8px;"></div>
+                        <div id="fastMoneyAccountsBar" style="padding:7px 10px; border-radius:8px; border:1px solid var(--border); margin-bottom:8px; font-size:10px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;"></div>
+                        <div style="padding:10px; border-radius:10px; border:1px solid var(--border); background:var(--strip-bg); margin-bottom:8px;">
+                            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; font-size:10px;">
+                                <div style="font-weight:900;">📈 KURVA PERGERAKAN SALDO FAST MONEY SETIAP HARI <span style="font-weight:normal; opacity:0.8;">(Klik titik tanggal pada grafik untuk lihat detail)</span></div>
+                                <div style="display:flex; gap:10px; font-weight:800; font-size:9.5px;">
+                                    <span style="color:#10B981;">● Hari Bertambah (+)</span>
+                                    <span style="color:#F43F5E;">● Hari Berkurang (-)</span>
+                                    <span style="color:#0EA5E9;">● Tetap (Rp0)</span>
+                                </div>
+                            </div>
+                            <div id="fastMoneyChartSvgWrap" style="width:100%; overflow-x:auto;"></div>
+                            <div id="fastMoneySelectedDayBox" style="margin-top:8px;"></div>
+                        </div>
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th style="background:#0F766E; color:#FFF;">NO</th>
+                                        <th style="background:#0F766E; color:#FFF; text-align:left;">TANGGAL</th>
+                                        <th style="background:#0F766E; color:#FFF;">TRX FAST</th>
+                                        <th style="background:#0F766E; color:#FFF;">SALDO AWAL HARI</th>
+                                        <th class="th-pemasukan">MASUK FAST MONEY (+)</th>
+                                        <th class="th-pengeluaran">KELUAR FAST MONEY (-)</th>
+                                        <th style="background:#0F766E; color:#FFF;">PERUBAHAN (+/-)</th>
+                                        <th style="background:#FDE047; color:#0F172A;">SALDO AKHIR FAST MONEY</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bodyFastMoneyDaily"></tbody>
+                                <tfoot id="footFastMoneyDaily"></tfoot>
+                            </table>
+                        </div>
+                    </div>
                 </div>
 
                 <div id="sub-rekap-harian" class="sub-view active">
@@ -2696,6 +2747,7 @@
         if (optionalSubTabId) {
             const btnMap = {
                 'sub-rekap-harian': document.getElementById('btnSubHarian'),
+                'sub-fast-money': document.getElementById('btnSubFastMoney'),
                 'sub-pembukuan': document.getElementById('btnSubPembukuan'),
                 'sub-saldo': document.getElementById('btnSubSaldo')
             };
@@ -2706,8 +2758,12 @@
     window.switchReportSubTab = function(subId, btnEl) {
         document.querySelectorAll('#page-laporan .sub-view').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('#page-laporan .sub-tab-btn').forEach(el => el.classList.remove('active'));
-        document.getElementById(subId).classList.add('active');
+        const targetEl = document.getElementById(subId);
+        if (targetEl) targetEl.classList.add('active');
         if (btnEl) btnEl.classList.add('active');
+        if (subId === 'sub-fast-money' && typeof window.renderFastMoneySection === 'function') {
+            window.renderFastMoneySection();
+        }
     };
 
     window.switchPiutangSubTab = function(subId, btnEl) {
@@ -3501,6 +3557,17 @@
         return list;
     };
 
+    window.selectRecommendedPiutangNama = function(nama) {
+        const elNama = document.getElementById('piutangNama');
+        if (elNama) {
+            elNama.value = nama;
+            window.onInputPiutangNama(nama);
+        }
+        if (typeof showUpdateToast === 'function') {
+            showUpdateToast(`✅ Nama "${nama}" dipilih (Otomatis menyatu dengan rekapan yang sudah ada)`);
+        }
+    };
+
     window.onInputPiutangNama = function(val) {
         const box = document.getElementById('notifPiutangSameNameBox');
         const btnSubmit = document.getElementById('btnSubmitPiutang');
@@ -3517,23 +3584,65 @@
             return;
         }
         const groups = window.getGroupedPiutangList('DEFAULT');
-        const hit = groups.find(g => g.nameKey === key);
-        if (!hit) {
+        const exactHit = groups.find(g => g.nameKey === key);
+        const words = key.split(' ').filter(w => w.length >= 1);
+        const recommended = groups.filter(g => {
+            if (g.nameKey.includes(key) || key.includes(g.nameKey)) return true;
+            return words.some(w => w.length >= 2 && g.nameKey.includes(w));
+        }).sort((a, b) => {
+            const aEx = a.nameKey === key ? 0 : 1;
+            const bEx = b.nameKey === key ? 0 : 1;
+            if (aEx !== bEx) return aEx - bEx;
+            const aSt = a.nameKey.startsWith(key) ? 0 : 1;
+            const bSt = b.nameKey.startsWith(key) ? 0 : 1;
+            if (aSt !== bSt) return aSt - bSt;
+            return b.totalSisa - a.totalSisa;
+        });
+
+        if (recommended.length === 0) {
             box.style.display = 'none';
             if (btnSubmit) btnSubmit.innerText = '+ Catat Piutang';
             return;
         }
-        if (btnSubmit) btnSubmit.innerText = `+ Tambah ke Rekapan ${hit.nama}`;
-        const safeKey = hit.nameKey.replace(/'/g, "\\'");
+
+        if (exactHit) {
+            if (btnSubmit) btnSubmit.innerText = `+ Tambah ke Rekapan ${exactHit.nama}`;
+        } else {
+            if (btnSubmit) btnSubmit.innerText = '+ Catat Piutang';
+        }
+
+        const chipsHtml = (!exactHit || recommended.length > 1)
+            ? `<div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;">
+                ${recommended.map(g => {
+                    const isExact = exactHit && exactHit.nameKey === g.nameKey;
+                    const safeNama = g.nama.replace(/'/g, "\\'");
+                    return `<button type="button" onclick="selectRecommendedPiutangNama('${safeNama}')" style="padding:4px 9px; border-radius:7px; font-size:10px; font-weight:800; cursor:pointer; border:1px solid #9333EA; background:${isExact ? '#9333EA' : 'var(--card)'}; color:${isExact ? '#FFF' : 'var(--text)'}; display:inline-flex; align-items:center; gap:5px;">
+                        <span>👤 ${g.nama}</span>
+                        <span style="padding:1px 5px; border-radius:4px; font-family:monospace; font-size:8.5px; background:${isExact ? 'rgba(255,255,255,0.2)' : 'rgba(147,51,234,0.12)'};">${g.items.length}x • Sisa ${formatRp(g.totalSisa)}</span>
+                        ${!isExact ? '<span style="text-decoration:underline; font-size:8.5px;">Pilih</span>' : ''}
+                    </button>`;
+                }).join('')}
+               </div>`
+            : '';
+
         box.style.display = 'block';
-        box.innerHTML = `
-            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
-                <div>
-                    🔎 <b>NAMA "${hit.nama.toUpperCase()}" TERDETEKSI SUDAH ADA:</b> Tercatat <b>${hit.items.length}x ngutang</b> (Total Utang: <b>${formatRp(hit.totalNominal)}</b> • Sisa Belum Lunas: <b class="text-debit">${formatRp(hit.totalSisa)}</b>). Utang baru ini akan otomatis digabung ke rekapan <b>${hit.nama}</b>.
+        if (exactHit) {
+            const safeKey = exactHit.nameKey.replace(/'/g, "\\'");
+            box.innerHTML = `
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
+                    <div>
+                        🔎 <b>NAMA "${exactHit.nama.toUpperCase()}" TERDETEKSI SUDAH ADA:</b> Tercatat <b>${exactHit.items.length}x ngutang</b> (Total Utang: <b>${formatRp(exactHit.totalNominal)}</b> • Sisa Belum Lunas: <b class="text-debit">${formatRp(exactHit.totalSisa)}</b>). Utang baru ini akan otomatis digabung ke rekapan <b>${exactHit.nama}</b>.
+                    </div>
+                    ${exactHit.items.length > 1 ? `<button type="button" class="btn" style="width:auto; padding:4px 10px; font-size:9.5px; background:#7E22CE;" onclick="openDetailPiutangNama('${safeKey}')">📋 Lihat Rekapan Lanjutan (${exactHit.items.length}x)</button>` : ''}
                 </div>
-                <button type="button" class="btn" style="width:auto; padding:4px 10px; font-size:9.5px; background:#7E22CE;" onclick="openDetailPiutangNama('${safeKey}')">📋 Lihat Rekapan Lanjutan (${hit.items.length}x)</button>
-            </div>
-        `;
+                ${chipsHtml}
+            `;
+        } else {
+            box.innerHTML = `
+                <div>💡 <b>Terdeteksi ${recommended.length} Rekomendasi Nama Peminjam yang Mirip / Sama (Klik untuk gunakan nama yang sama):</b></div>
+                ${chipsHtml}
+            `;
+        }
     };
 
     window._activeDetailPiutangKey = null;
@@ -4903,11 +5012,34 @@
 
             const isTransferType = t.jenisKas === 'TRANSFER' || t.jenis === 'PINDAH SALDO' || t.jenis === 'PIUTANG';
             const isTanpaSaldoTransfer = isTransferType && (!t.akun || t.akun === 'TANPA SALDO');
-            const ketMasuk = isTransferType ? (t.akunTujuan || '-') : (isMasuk ? t.akun : '-');
-            const nomMasuk = (isTransferType || isMasuk) ? formatRp(nom) : '-';
-            const ketKeluar = isTanpaSaldoTransfer ? '⚖️ Koreksi (Tanpa Saldo)' : (isTransferType ? t.akun : (!isMasuk ? t.akun : '-'));
-            const nomKeluar = isTanpaSaldoTransfer ? '-' : ((isTransferType || !isMasuk) ? formatRp(nom) : '-');
-            const selisihText = isTransferType ? '⇄ Rp0' : (isTitipanTrx ? '🏦 Titipan' : (isMasuk ? '+' + formatRp(nom) : '-' + formatRp(nom)));
+            const targetIndukTitipan = resolveTargetPotonganSaldo(t.akun);
+            const isTitipanPotongInduk = !isTransferType && Boolean(targetIndukTitipan);
+
+            const ketMasuk = isTransferType
+                ? (t.akunTujuan || '-')
+                : (isTitipanPotongInduk && isMasuk ? `📥 +${t.akun} (Titipan)` : (isMasuk ? t.akun : '-'));
+            const nomMasuk = isTransferType
+                ? formatRp(nom)
+                : (isTitipanPotongInduk && isMasuk ? `${formatRp(nom)} (Titipan)` : (isMasuk ? formatRp(nom) : '-'));
+            const ketKeluar = isTanpaSaldoTransfer
+                ? '⚖️ Koreksi (Tanpa Saldo)'
+                : (isTransferType
+                    ? t.akun
+                    : (isTitipanPotongInduk && isMasuk
+                        ? `✂️ Potong ${targetIndukTitipan}`
+                        : (isTitipanPotongInduk && !isMasuk ? `📤 Ambil ${t.akun} (Titipan)` : (!isMasuk ? t.akun : '-'))));
+            const nomKeluar = isTanpaSaldoTransfer
+                ? '-'
+                : (isTransferType
+                    ? formatRp(nom)
+                    : (isTitipanPotongInduk && isMasuk ? '-' + formatRp(nom) : (!isMasuk ? formatRp(nom) : '-')));
+            const selisihText = isTransferType
+                ? '⇄ Rp0'
+                : (isTitipanPotongInduk && isMasuk
+                    ? `-${formatRp(nom)} (Potong ${targetIndukTitipan})`
+                    : (isTitipanPotongInduk && !isMasuk
+                        ? '⇄ Buku Titipan'
+                        : (isMasuk ? '+' + formatRp(nom) : '-' + formatRp(nom))));
 
             return `
                 <tr>
@@ -4916,10 +5048,10 @@
                     <td style="text-align:left;"><b>${t.keterangan}</b></td>
                     <td style="text-align:center;">${t.jenis}</td>
                     <td class="td-pemasukan" style="text-align:center;">${ketMasuk}</td>
-                    <td class="td-pemasukan text-kredit">${nomMasuk}</td>
-                    <td class="td-pengeluaran" style="text-align:center;">${ketKeluar}</td>
+                    <td class="td-pemasukan ${isTitipanPotongInduk && isMasuk ? '' : 'text-kredit'}" style="${isTitipanPotongInduk && isMasuk ? 'color:#D97706; font-weight:800; font-family:monospace;' : ''}">${nomMasuk}</td>
+                    <td class="td-pengeluaran" style="text-align:center; ${isTitipanPotongInduk && isMasuk ? 'color:#E11D48; font-weight:800;' : ''}">${ketKeluar}</td>
                     <td class="td-pengeluaran text-debit">${nomKeluar}</td>
-                    <td class="${isTransfer ? '' : (isMasuk ? 'text-kredit' : 'text-debit')}"><b>${selisihText}</b></td>
+                    <td class="${isTransferType ? '' : (isTitipanPotongInduk && isMasuk ? 'text-debit' : (isTitipanPotongInduk && !isMasuk ? '' : (isMasuk ? 'text-kredit' : 'text-debit')))}"><b>${selisihText}</b></td>
                     <td style="text-align:center;">
                         <button class="btn-edit" onclick="editTrx(${origIdx})">Edit</button>
                         <button class="btn-delete" onclick="deleteTrx(${origIdx})">Hapus</button>
@@ -5387,6 +5519,386 @@
 
         if (typeof window.renderTitipanSection === 'function') {
             window.renderTitipanSection(rawSaldo);
+        }
+        if (typeof window.renderFastMoneySection === 'function') {
+            window.renderFastMoneySection();
+        }
+    };
+
+    window._fastMoneyPeriod = '14D';
+    window._selectedFastMoneyIso = null;
+
+    window.setFastMoneyPeriod = function(p) {
+        window._fastMoneyPeriod = p;
+        const mp = document.getElementById('fastMoneyMonthPicker');
+        if (mp) {
+            if (!mp.value) mp.value = getTodayIsoStr().slice(0, 7);
+            mp.style.display = p === 'MONTH' ? 'inline-block' : 'none';
+        }
+        window.renderFastMoneySection();
+    };
+
+    window.selectFastMoneyDay = function(isoStr) {
+        window._selectedFastMoneyIso = isoStr;
+        window.renderFastMoneySection();
+    };
+
+    window.renderFastMoneySection = function() {
+        const kpiEl = document.getElementById('fastMoneyKpiGrid');
+        const accBarEl = document.getElementById('fastMoneyAccountsBar');
+        const svgWrapEl = document.getElementById('fastMoneyChartSvgWrap');
+        const selDayBoxEl = document.getElementById('fastMoneySelectedDayBox');
+        const tbodyEl = document.getElementById('bodyFastMoneyDaily');
+        const tfootEl = document.getElementById('footFastMoneyDaily');
+        if (!kpiEl || !svgWrapEl || !tbodyEl) return;
+
+        const period = window._fastMoneyPeriod || '14D';
+        ['7D', '14D', '30D', 'MONTH', 'ALL'].forEach(id => {
+            const b = document.getElementById('btnFmPeriod_' + id);
+            if (b) {
+                b.style.background = period === id ? '#FDE047' : 'rgba(255,255,255,0.18)';
+                b.style.color = period === id ? '#0F172A' : '#FFFFFF';
+                b.style.borderColor = period === id ? '#FACC15' : 'rgba(255,255,255,0.3)';
+            }
+        });
+
+        const todayIso = getTodayIsoStr();
+        const fastSet = new Set(akunFastMoney);
+        const snap = window._latestSaldoSnapshot || { displaySaldo: {}, targetIndukByAccount: {} };
+        const displaySaldo = snap.displaySaldo || {};
+        const targetIndukMap = snap.targetIndukByAccount || {};
+
+        let baseSaldoAwal = 0;
+        saldoList.forEach(s => {
+            if (s.trim().toUpperCase() === 'PIUTANG') return;
+            const awalVal = Number(saldoAwalData[s]) || 0;
+            if (fastSet.has(s)) baseSaldoAwal += awalVal;
+            const tInduk = targetIndukMap[s] || resolveTargetPotonganSaldo(s);
+            if (tInduk && fastSet.has(tInduk)) baseSaldoAwal -= awalVal;
+        });
+
+        const dayMap = new Map();
+        let minTrxIso = todayIso;
+        let maxTrxIso = todayIso;
+
+        const chronologicalTrx = [...transaksiJurnal].map((t, origIdx) => ({ t, origIdx })).reverse();
+        chronologicalTrx.forEach(({ t, origIdx }) => {
+            const iso = extractIsoDate(t.isoDate, t.waktu) || todayIso;
+            const nom = Number(t.nominal) || 0;
+            if (nom <= 0) return;
+
+            const isAkunFast = fastSet.has(t.akun);
+            const isTujuanFast = Boolean(t.akunTujuan && fastSet.has(t.akunTujuan));
+            const tInduk = targetIndukMap[t.akun] || resolveTargetPotonganSaldo(t.akun);
+            const isIndukFast = Boolean(tInduk && fastSet.has(tInduk));
+            const isTransfer = t.jenisKas === 'TRANSFER' || t.jenis === 'PINDAH SALDO' || t.jenis === 'PIUTANG';
+
+            let masuk = 0, keluar = 0, internal = 0, dampak = null, akunLabel = t.akun;
+
+            if (!isTransfer && t.jenisKas === 'MASUK') {
+                if (isAkunFast) { masuk += nom; dampak = 'MASUK'; akunLabel = '+' + t.akun; }
+                else if (isIndukFast && tInduk) { keluar += nom; dampak = 'KELUAR'; akunLabel = 'Potong ' + tInduk + ' (' + t.akun + ')'; }
+            } else if (!isTransfer && t.jenisKas === 'KELUAR') {
+                if (isAkunFast) { keluar += nom; dampak = 'KELUAR'; akunLabel = '-' + t.akun; }
+                else if (isIndukFast && tInduk) { masuk += nom; dampak = 'MASUK'; akunLabel = 'Kembali ke ' + tInduk + ' (' + t.akun + ')'; }
+            } else if (isTransfer) {
+                if (isAkunFast && isTujuanFast) { internal += nom; dampak = 'INTERNAL'; akunLabel = t.akun + ' ➔ ' + t.akunTujuan; }
+                else if (!isAkunFast && isTujuanFast) { masuk += nom; dampak = 'MASUK'; akunLabel = (t.akun || 'Koreksi') + ' ➔ +' + t.akunTujuan; }
+                else if (isAkunFast && !isTujuanFast) { keluar += nom; dampak = 'KELUAR'; akunLabel = '-' + t.akun + ' ➔ ' + (t.akunTujuan || '-'); }
+            }
+
+            if (!dampak) return;
+            if (iso < minTrxIso) minTrxIso = iso;
+            if (iso > maxTrxIso) maxTrxIso = iso;
+
+            let bucket = dayMap.get(iso);
+            if (!bucket) {
+                bucket = { masuk: 0, keluar: 0, internal: 0, jmlTrx: 0, trxList: [] };
+                dayMap.set(iso, bucket);
+            }
+            bucket.masuk += masuk;
+            bucket.keluar += keluar;
+            bucket.internal += internal;
+            bucket.jmlTrx += 1;
+            bucket.trxList.unshift({
+                id: t.id,
+                waktu: t.waktu,
+                keterangan: t.keterangan,
+                jenis: t.jenis,
+                akunLabel,
+                dampak,
+                nominal: nom,
+                origIdx
+            });
+        });
+
+        const shiftIsoDays = (baseIso, deltaDays) => {
+            const [y, m, d] = baseIso.split('-').map(Number);
+            const dt = new Date(y, (m || 1) - 1, (d || 1) + deltaDays);
+            return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+        };
+
+        const thirtyDaysAgoIso = shiftIsoDays(todayIso, -29);
+        const mpEl = document.getElementById('fastMoneyMonthPicker');
+        const activeMonthPrefix = (mpEl && mpEl.value) ? mpEl.value : todayIso.slice(0, 7);
+        const [mYearStr, mMonthStr] = activeMonthPrefix.split('-');
+        const mYear = Number(mYearStr) || new Date().getFullYear();
+        const mMonthIdx = (Number(mMonthStr) || (new Date().getMonth() + 1)) - 1;
+        const mDaysCount = new Date(mYear, mMonthIdx + 1, 0).getDate();
+        const monthStartIso = activeMonthPrefix + '-01';
+        const monthEndIso = activeMonthPrefix + '-' + String(mDaysCount).padStart(2, '0');
+
+        let globalStartIso = minTrxIso < thirtyDaysAgoIso ? minTrxIso : thirtyDaysAgoIso;
+        if (monthStartIso < globalStartIso) globalStartIso = monthStartIso;
+        let globalEndIso = maxTrxIso > todayIso ? maxTrxIso : todayIso;
+        if (monthEndIso > globalEndIso) globalEndIso = monthEndIso;
+
+        const namaHariShort = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        const allDays = [];
+        let runningSaldo = baseSaldoAwal;
+        let cursorIso = globalStartIso;
+        let safety = 0;
+
+        while (cursorIso <= globalEndIso && safety < 1500) {
+            safety++;
+            const [cy, cm, cd] = cursorIso.split('-').map(Number);
+            const dtObj = new Date(cy, (cm || 1) - 1, cd || 1);
+            const hariStr = namaHariShort[dtObj.getDay()] || '';
+            const ddStr = String(cd).padStart(2, '0');
+            const mmStr = String(cm).padStart(2, '0');
+            const bucket = dayMap.get(cursorIso);
+
+            const saldoAwal = runningSaldo;
+            const masuk = bucket ? bucket.masuk : 0;
+            const keluar = bucket ? bucket.keluar : 0;
+            const internal = bucket ? bucket.internal : 0;
+            const jmlTrx = bucket ? bucket.jmlTrx : 0;
+            const trxList = bucket ? bucket.trxList : [];
+            const selisih = masuk - keluar;
+            const saldoAkhir = saldoAwal + selisih;
+            runningSaldo = saldoAkhir;
+
+            allDays.push({
+                isoStr: cursorIso,
+                shortDate: ddStr + '/' + mmStr,
+                fullDateLabel: hariStr + ', ' + ddStr + '/' + mmStr + '/' + cy,
+                isToday: cursorIso === todayIso,
+                isFuture: cursorIso > todayIso,
+                saldoAwal,
+                masuk,
+                keluar,
+                internal,
+                selisih,
+                saldoAkhir,
+                jmlTrx,
+                trxList
+            });
+            cursorIso = shiftIsoDays(cursorIso, 1);
+        }
+
+        let chartRows = allDays.filter(r => !r.isFuture || r.jmlTrx > 0);
+        if (period === '7D') {
+            const s7 = shiftIsoDays(todayIso, -6);
+            chartRows = chartRows.filter(r => r.isoStr >= s7 && r.isoStr <= todayIso);
+        } else if (period === '14D') {
+            const s14 = shiftIsoDays(todayIso, -13);
+            chartRows = chartRows.filter(r => r.isoStr >= s14 && r.isoStr <= todayIso);
+        } else if (period === '30D') {
+            const s30 = shiftIsoDays(todayIso, -29);
+            chartRows = chartRows.filter(r => r.isoStr >= s30 && r.isoStr <= todayIso);
+        } else if (period === 'MONTH') {
+            chartRows = allDays.filter(r => r.isoStr.startsWith(activeMonthPrefix) && (!r.isFuture || r.jmlTrx > 0 || activeMonthPrefix !== todayIso.slice(0, 7)));
+        } else if (period === 'ALL') {
+            const firstIso = minTrxIso < shiftIsoDays(todayIso, -13) ? minTrxIso : shiftIsoDays(todayIso, -13);
+            chartRows = chartRows.filter(r => r.isoStr >= firstIso);
+        }
+        if (chartRows.length === 0 && allDays.length > 0) chartRows = allDays.slice(-7);
+
+        let saldoSaatIni = 0;
+        akunFastMoney.forEach(s => { saldoSaatIni += (displaySaldo[s] || 0); });
+        const todayRow = allDays.find(r => r.isoStr === todayIso) || chartRows[chartRows.length - 1];
+        const selisihHariIni = todayRow ? todayRow.selisih : 0;
+        const masukHariIni = todayRow ? todayRow.masuk : 0;
+        const keluarHariIni = todayRow ? todayRow.keluar : 0;
+
+        const saldoAwalPeriode = chartRows.length > 0 ? chartRows[0].saldoAwal : saldoSaatIni;
+        const saldoAkhirPeriode = chartRows.length > 0 ? chartRows[chartRows.length - 1].saldoAkhir : saldoSaatIni;
+        const totalMasukPeriode = chartRows.reduce((a, r) => a + r.masuk, 0);
+        const totalKeluarPeriode = chartRows.reduce((a, r) => a + r.keluar, 0);
+        const perubahanPeriode = saldoAkhirPeriode - saldoAwalPeriode;
+        const rataHarian = chartRows.length > 0 ? Math.round(perubahanPeriode / chartRows.length) : 0;
+
+        let highestRow = chartRows[0] || null;
+        let lowestRow = chartRows[0] || null;
+        let hariNaik = 0, hariTurun = 0;
+        chartRows.forEach(r => {
+            if (!highestRow || r.saldoAkhir > highestRow.saldoAkhir) highestRow = r;
+            if (!lowestRow || r.saldoAkhir < lowestRow.saldoAkhir) lowestRow = r;
+            if (r.selisih > 0) hariNaik++;
+            else if (r.selisih < 0) hariTurun++;
+        });
+
+        kpiEl.innerHTML = `
+            <div style="padding:10px; border-radius:9px; background:rgba(13,148,136,0.1); border:1px solid rgba(13,148,136,0.35);">
+                <div style="font-size:9px; font-weight:900; color:#0F766E;">⚡ SALDO FAST MONEY SAAT INI</div>
+                <div style="font-size:15px; font-weight:900; font-family:monospace; color:#0F766E; margin-top:2px;">${formatRp(saldoSaatIni)}</div>
+                <div style="font-size:9px; color:var(--text-muted); margin-top:3px;">Akun: <b>${akunFastMoney.join(' + ') || '-'}</b></div>
+            </div>
+            <div style="padding:10px; border-radius:9px; background:${selisihHariIni >= 0 ? 'rgba(16,185,129,0.1)' : 'rgba(244,63,94,0.1)'}; border:1px solid ${selisihHariIni >= 0 ? 'rgba(16,185,129,0.35)' : 'rgba(244,63,94,0.35)'};">
+                <div style="font-size:9px; font-weight:900;">${selisihHariIni >= 0 ? '📈 PERTUMBUHAN HARI INI' : '📉 PERUBAHAN HARI INI'} (${todayIso})</div>
+                <div class="${selisihHariIni >= 0 ? 'text-kredit' : 'text-debit'}" style="font-size:15px; font-weight:900; font-family:monospace; margin-top:2px;">${formatSelisih(selisihHariIni)}</div>
+                <div style="font-size:9px; margin-top:3px; display:flex; justify-content:space-between;">
+                    <span class="text-kredit">+Masuk: ${formatRp(masukHariIni)}</span>
+                    <span class="text-debit">-Keluar: ${formatRp(keluarHariIni)}</span>
+                </div>
+            </div>
+            <div style="padding:10px; border-radius:9px; background:rgba(2,132,199,0.1); border:1px solid rgba(2,132,199,0.35);">
+                <div style="font-size:9px; font-weight:900;">📊 SELISIH PERIODE (${chartRows.length} HARI • ${hariNaik} Naik / ${hariTurun} Turun)</div>
+                <div class="${perubahanPeriode >= 0 ? 'text-kredit' : 'text-debit'}" style="font-size:15px; font-weight:900; font-family:monospace; margin-top:2px;">${formatSelisih(perubahanPeriode)}</div>
+                <div style="font-size:9px; color:var(--text-muted); margin-top:3px;">Rata-rata/Hari: <b>${formatSelisih(rataHarian)}/hr</b></div>
+            </div>
+            <div style="padding:10px; border-radius:9px; background:rgba(147,51,234,0.1); border:1px solid rgba(147,51,234,0.35);">
+                <div style="font-size:9px; font-weight:900; color:#7E22CE;">🏆 TITIK TERTINGGI & TERENDAH</div>
+                <div class="text-kredit" style="font-size:10px; margin-top:3px; display:flex; justify-content:space-between;"><span>▲ Tertinggi (${highestRow ? highestRow.shortDate : '-'}):</span><b>${formatRp(highestRow ? highestRow.saldoAkhir : 0)}</b></div>
+                <div class="text-debit" style="font-size:10px; margin-top:2px; display:flex; justify-content:space-between;"><span>▼ Terendah (${lowestRow ? lowestRow.shortDate : '-'}):</span><b>${formatRp(lowestRow ? lowestRow.saldoAkhir : 0)}</b></div>
+            </div>
+        `;
+
+        if (accBarEl) {
+            accBarEl.innerHTML = `
+                <span style="font-weight:800;">💼 Komposisi Uang Bebas (Fast Money) Saat Ini:</span>
+                <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                    ${akunFastMoney.map(acc => `<span style="padding:2px 8px; border-radius:6px; background:rgba(13,148,136,0.12); border:1px solid rgba(13,148,136,0.35); font-family:monospace; font-weight:800;">${acc}: <b>${formatRp(displaySaldo[acc] || 0)}</b></span>`).join('')}
+                </div>
+            `;
+        }
+
+        const activeIso = (window._selectedFastMoneyIso && chartRows.some(p => p.isoStr === window._selectedFastMoneyIso))
+            ? window._selectedFastMoneyIso
+            : (chartRows[chartRows.length - 1]?.isoStr || null);
+        const activeDayRow = chartRows.find(p => p.isoStr === activeIso) || chartRows[chartRows.length - 1] || null;
+
+        const svgW = 780, svgH = 240, padL = 92, padR = 24, padT = 26, padB = 42;
+        const plotW = svgW - padL - padR;
+        const plotH = svgH - padT - padB;
+        const allValues = chartRows.flatMap(p => [p.saldoAkhir, p.saldoAwal]);
+        const rawMin = allValues.length > 0 ? Math.min(...allValues) : 0;
+        const rawMax = allValues.length > 0 ? Math.max(...allValues) : 100000;
+        const spread = Math.max(10000, rawMax - rawMin);
+        const minY = rawMin - spread * 0.12;
+        const maxY = rawMax + spread * 0.15;
+        const rangeY = Math.max(1, maxY - minY);
+
+        const getX = idx => chartRows.length <= 1 ? (padL + plotW / 2) : (padL + (idx / (chartRows.length - 1)) * plotW);
+        const getY = val => padT + plotH - ((val - minY) / rangeY) * plotH;
+
+        const coords = chartRows.map((p, idx) => ({ x: getX(idx), y: getY(p.saldoAkhir), row: p, idx }));
+        const linePointsStr = coords.map(c => c.x.toFixed(1) + ',' + c.y.toFixed(1)).join(' ');
+        const areaPointsStr = coords.length > 0
+            ? `${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} ${linePointsStr} ${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)}`
+            : '';
+        const baselineY = getY(saldoAwalPeriode);
+        const isPos = perubahanPeriode >= 0;
+        const labelStep = Math.max(1, Math.ceil(chartRows.length / 10));
+
+        const gridLinesHtml = [0, 0.5, 1].map(ratio => {
+            const val = rawMin + (rawMax - rawMin) * (1 - ratio);
+            const yPos = getY(val);
+            return `
+                <line x1="${padL}" y1="${yPos}" x2="${svgW - padR}" y2="${yPos}" stroke="#94A3B8" stroke-opacity="0.4" stroke-dasharray="3 3" stroke-width="1" />
+                <text x="${padL - 8}" y="${yPos + 3}" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--text-muted)">${formatRp(Math.round(val))}</text>
+            `;
+        }).join('');
+
+        const pointsHtml = coords.map(({ x, y, row, idx }) => {
+            const isSel = activeDayRow && activeDayRow.isoStr === row.isoStr;
+            const dotColor = row.selisih > 0 ? '#10B981' : (row.selisih < 0 ? '#F43F5E' : '#0EA5E9');
+            const showDate = idx === 0 || idx === coords.length - 1 || row.isToday || isSel || (idx % labelStep === 0);
+            const showVal = isSel || row.isToday || idx === coords.length - 1 || coords.length <= 10;
+            return `
+                <g onclick="selectFastMoneyDay('${row.isoStr}')" style="cursor:pointer;">
+                    ${isSel ? `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="${dotColor}" stroke-dasharray="2 2" stroke-width="1.2" /><circle cx="${x}" cy="${y}" r="8" fill="${dotColor}" fill-opacity="0.25" />` : ''}
+                    <circle cx="${x}" cy="${y}" r="${isSel || row.isToday ? 5.2 : 3.8}" fill="${dotColor}" stroke="#FFFFFF" stroke-width="1.6" />
+                    ${showVal ? `<text x="${x}" y="${Math.max(12, y - 9)}" text-anchor="middle" font-size="8.5" font-weight="800" fill="${dotColor}">${formatRp(row.saldoAkhir)}</text>` : ''}
+                    ${showDate ? `<text x="${x}" y="${padT + plotH + 16}" text-anchor="middle" font-size="9" font-weight="${row.isToday || isSel ? '800' : '600'}" fill="${row.isToday ? '#0284C7' : 'var(--text-muted)'}">${row.isToday ? row.shortDate + ' (Hari Ini)' : row.shortDate}</text>` : ''}
+                </g>
+            `;
+        }).join('');
+
+        svgWrapEl.innerHTML = `
+            <svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%; min-width:540px; height:auto; user-select:none;">
+                <defs>
+                    <linearGradient id="fmAreaGradHtml" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="${isPos ? '#10B981' : '#0EA5E9'}" stop-opacity="0.35" />
+                        <stop offset="100%" stop-color="${isPos ? '#10B981' : '#0EA5E9'}" stop-opacity="0.02" />
+                    </linearGradient>
+                </defs>
+                ${gridLinesHtml}
+                <line x1="${padL}" y1="${baselineY}" x2="${svgW - padR}" y2="${baselineY}" stroke="#F59E0B" stroke-dasharray="5 4" stroke-width="1.2" />
+                <text x="${svgW - padR - 4}" y="${Math.max(14, baselineY - 4)}" text-anchor="end" font-size="8.5" font-weight="800" fill="#D97706">Awal Periode: ${formatRp(saldoAwalPeriode)}</text>
+                ${areaPointsStr ? `<polygon points="${areaPointsStr}" fill="url(#fmAreaGradHtml)" />` : ''}
+                ${linePointsStr ? `<polyline fill="none" stroke="${isPos ? '#10B981' : '#0284C7'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${linePointsStr}" />` : ''}
+                ${pointsHtml}
+            </svg>
+        `;
+
+        if (selDayBoxEl && activeDayRow) {
+            const txChips = activeDayRow.trxList.length > 0
+                ? `<div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; padding-top:6px; border-top:1px dashed var(--border);">
+                    ${activeDayRow.trxList.map(tx => `
+                        <span style="padding:3px 8px; border-radius:6px; font-size:9.5px; border:1px solid var(--border); background:var(--card);">
+                            <b>${tx.keterangan}</b> <span style="opacity:0.75;">(${tx.akunLabel})</span>
+                            <b class="${tx.dampak === 'MASUK' ? 'text-kredit' : (tx.dampak === 'KELUAR' ? 'text-debit' : '')}">${tx.dampak === 'MASUK' ? '+' + formatRp(tx.nominal) : (tx.dampak === 'KELUAR' ? '-' + formatRp(tx.nominal) : '⇄ ' + formatRp(tx.nominal))}</b>
+                        </span>
+                    `).join('')}
+                   </div>`
+                : `<div style="font-size:9.5px; color:var(--text-muted); margin-top:4px;">Tidak ada mutasi masuk/keluar Fast Money pada tanggal ini.</div>`;
+
+            selDayBoxEl.innerHTML = `
+                <div style="padding:8px 10px; border-radius:8px; border:1px solid #0D9488; background:var(--card); font-size:10px;">
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px;">
+                        <div style="font-weight:900; color:#0F766E;">📅 Rincian Fast Money Tanggal: ${activeDayRow.fullDateLabel}</div>
+                        <div style="font-family:monospace; font-weight:800; display:flex; flex-wrap:wrap; gap:8px;">
+                            <span>Awal: <b>${formatRp(activeDayRow.saldoAwal)}</b></span>
+                            <span class="text-kredit">+Masuk: <b>+${formatRp(activeDayRow.masuk)}</b></span>
+                            <span class="text-debit">-Keluar: <b>-${formatRp(activeDayRow.keluar)}</b></span>
+                            <span>Perubahan: <b class="${activeDayRow.selisih >= 0 ? 'text-kredit' : 'text-debit'}">${formatSelisih(activeDayRow.selisih)}</b></span>
+                            <span style="background:#0D9488; color:#FFF; padding:1px 7px; border-radius:5px;">Saldo Akhir: ${formatRp(activeDayRow.saldoAkhir)}</span>
+                        </div>
+                    </div>
+                    ${txChips}
+                </div>
+            `;
+        }
+
+        const tableRows = [...chartRows].reverse();
+        tbodyEl.innerHTML = tableRows.map((r, idx) => {
+            const isSel = activeDayRow && activeDayRow.isoStr === r.isoStr;
+            return `
+                <tr onclick="selectFastMoneyDay('${r.isoStr}')" style="cursor:pointer; ${isSel ? 'background:rgba(13,148,136,0.14); font-weight:800;' : ''}">
+                    <td style="text-align:center; font-weight:800;">${idx + 1}</td>
+                    <td style="text-align:left; font-weight:700;">${r.fullDateLabel} ${r.isToday ? '<span style="background:#0D9488; color:#FFF; font-size:8px; padding:1px 5px; border-radius:4px;">HARI INI</span>' : ''}</td>
+                    <td style="text-align:center;">${r.jmlTrx > 0 ? r.jmlTrx + ' Trx' : '-'}</td>
+                    <td>${formatRp(r.saldoAwal)}</td>
+                    <td class="td-pemasukan text-kredit">${r.masuk > 0 ? '+' + formatRp(r.masuk) : '-'}</td>
+                    <td class="td-pengeluaran text-debit">${r.keluar > 0 ? '-' + formatRp(r.keluar) : '-'}</td>
+                    <td class="${r.selisih > 0 ? 'text-kredit' : (r.selisih < 0 ? 'text-debit' : 'text-muted')}"><b>${r.selisih > 0 ? '📈 +' + formatRp(r.selisih) : (r.selisih < 0 ? '📉 ' + formatRp(r.selisih) : 'Rp0')}</b></td>
+                    <td style="font-family:monospace; font-weight:900; color:#0F766E;">${formatRp(r.saldoAkhir)}</td>
+                </tr>
+            `;
+        }).join('');
+
+        if (tfootEl) {
+            tfootEl.innerHTML = `
+                <tr class="total-row-highlight">
+                    <td colspan="3" style="text-align:left;">RINGKASAN PERIODE (${chartRows.length} HARI)</td>
+                    <td>Awal: ${formatRp(saldoAwalPeriode)}</td>
+                    <td class="text-kredit">+${formatRp(totalMasukPeriode)}</td>
+                    <td class="text-debit">-${formatRp(totalKeluarPeriode)}</td>
+                    <td class="${perubahanPeriode >= 0 ? 'text-kredit' : 'text-debit'}">${formatSelisih(perubahanPeriode)}</td>
+                    <td>Akhir: ${formatRp(saldoAkhirPeriode)}</td>
+                </tr>
+            `;
         }
     };
 
