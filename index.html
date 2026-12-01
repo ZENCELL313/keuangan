@@ -106,6 +106,11 @@
             --th-text: #38BDF8;
         }
 
+        :root, html[data-ui-scale="proporsional"] { --ui-boost: 1.5px; }
+        html[data-ui-scale="compact"] { --ui-boost: 0.5px; }
+        html[data-ui-scale="besar"]   { --ui-boost: 2.5px; }
+        html[data-ui-scale="ekstra"]  { --ui-boost: 3.5px; }
+
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
         html, body { height: 100%; overflow: hidden; background-color: var(--bg); color: var(--text); transition: background-color 0.2s, color 0.2s; }
 
@@ -115,14 +120,14 @@
             flex-direction: row;
             height: 100dvh;
             width: 100%;
-            max-width: 1040px;
+            max-width: 1200px;
             margin: 0 auto;
             background: var(--bg);
             position: relative;
             transition: max-width 0.25s ease;
         }
         .app-layout.drawer-open-desktop {
-            max-width: 1260px;
+            max-width: 1440px;
         }
 
         .main-workspace {
@@ -164,8 +169,8 @@
             gap: 8px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
         }
-        header .header-title h1 { font-size: 14px; font-weight: 900; color: #FACC15; letter-spacing: 0.4px; text-transform: uppercase; line-height: 1.1; }
-        header .header-title p { font-size: 9.5px; color: #E0F2FE; font-weight: 600; margin-top: 2px; }
+        header .header-title h1 { font-size: calc(14px + var(--ui-boost)); font-weight: 900; color: #FACC15; letter-spacing: 0.4px; text-transform: uppercase; line-height: 1.1; }
+        header .header-title p { font-size: calc(9.5px + var(--ui-boost)); color: #E0F2FE; font-weight: 600; margin-top: 2px; }
 
         .header-right {
             display: flex;
@@ -176,6 +181,8 @@
         }
         .header-btn-group {
             display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
             align-items: center;
             gap: 4px;
         }
@@ -183,9 +190,9 @@
             background-color: rgba(255,255,255,0.15);
             color: #FFFFFF;
             border: 1px solid rgba(255,255,255,0.25);
-            padding: 3px 7px;
+            padding: 3.5px 7.5px;
             border-radius: 6px;
-            font-size: 9px;
+            font-size: calc(9px + var(--ui-boost));
             font-weight: 700;
             cursor: pointer;
             display: flex;
@@ -667,35 +674,53 @@
         .left-drawer th:nth-child(3), .left-drawer td:nth-child(3) { width: 30%; }
 
         /* ==========================================================================
-           KHUSUS TAMPILAN WEB / DESKTOP (MIN-WIDTH: 768PX) - UKURAN RINGKAS & PAS
-           (TAMPILAN HP DI BAWAH 768PX TETAP SAMA PERSIS)
+           KHUSUS TAMPILAN WEB / DESKTOP (MIN-WIDTH: 768PX) - UKURAN PROPORSIONAL & PAS
+           (COCOK UNTUK MONITOR FULL HD, IPAD PRO 11", DAN HP DPI TINGGI)
         ========================================================================== */
+        .grad-lbl { font-size: calc(8.2px + var(--ui-boost)); }
+        .grad-val { font-size: calc(12.2px + var(--ui-boost)); }
+        .btn-cek-saldo { font-size: calc(10px + var(--ui-boost)); }
+        .btn-strip-action { font-size: calc(9.5px + var(--ui-boost)); }
+        .jurnal-plain-header { font-size: calc(11px + var(--ui-boost)); }
+        .th-col-filter { font-size: calc(9px + var(--ui-boost)); }
+        .sub-tab-btn { font-size: calc(10.5px + var(--ui-boost)); }
+        .card-header { font-size: calc(11px + var(--ui-boost)); }
+        .form-group label { font-size: calc(10px + var(--ui-boost)); }
+        .form-control { font-size: calc(11px + var(--ui-boost)); }
+        .btn { font-size: calc(11px + var(--ui-boost)); }
+        .btn-edit, .btn-delete, .btn-lunas { font-size: calc(9px + var(--ui-boost)); }
+        table { font-size: calc(10px + var(--ui-boost)); }
+        .left-drawer table { font-size: calc(9.5px + var(--ui-boost)); }
+        .drawer-mk-cell { font-size: calc(8.5px + var(--ui-boost)) !important; }
+        .saldo-sub-note { font-size: calc(7.5px + var(--ui-boost)); }
+        .bnav-lbl { font-size: calc(9px + var(--ui-boost)); }
+
         @media (min-width: 768px) {
             .app-layout {
-                max-width: 1140px;
-            }
-            .app-layout.drawer-open-desktop {
                 max-width: 1440px;
             }
+            .app-layout.drawer-open-desktop {
+                max-width: 1780px;
+            }
             .bottom-nav {
-                max-width: 1140px;
+                max-width: 1440px;
                 padding: 4px 12px 6px 12px;
                 gap: 5px;
             }
             .app-layout.drawer-open-desktop .bottom-nav {
-                max-width: 1440px;
+                max-width: 1780px;
             }
             .left-drawer {
-                width: 365px;
+                width: 390px;
             }
             .drawer-header {
                 padding: 9px 11px;
             }
             .drawer-title {
-                font-size: 12px;
+                font-size: calc(12px + var(--ui-boost));
             }
             .drawer-sub {
-                font-size: 9px;
+                font-size: calc(9px + var(--ui-boost));
                 margin-top: 1px;
             }
             .drawer-body {
@@ -703,21 +728,21 @@
             }
             .drawer-btn {
                 padding: 5px 6px !important;
-                font-size: 9.5px !important;
+                font-size: calc(9.5px + var(--ui-boost)) !important;
                 border-radius: 6px;
             }
             .saldo-sub-note {
-                font-size: 7.5px;
+                font-size: calc(7.8px + var(--ui-boost));
             }
             .drawer-mk-cell {
-                font-size: 8.5px !important;
+                font-size: calc(8.5px + var(--ui-boost)) !important;
             }
             .left-drawer table {
-                font-size: 9.5px;
+                font-size: calc(9.8px + var(--ui-boost));
                 table-layout: fixed;
             }
             .left-drawer th, .left-drawer td {
-                padding: 4px 5px;
+                padding: 4.5px 6px;
             }
             .top-fixed-zone {
                 padding: 7px 12px 7px 12px;
@@ -726,29 +751,29 @@
                 padding: 7px 12px 78px 12px;
             }
             header {
-                padding: 8px 13px;
+                padding: 8px 14px;
                 border-radius: 12px;
                 margin-bottom: 6px;
             }
             header .header-title h1 {
-                font-size: 15px;
+                font-size: calc(15px + var(--ui-boost));
                 letter-spacing: 0.4px;
             }
             header .header-title p {
-                font-size: 10px;
+                font-size: calc(10px + var(--ui-boost));
                 margin-top: 2px;
             }
             .header-btn-group {
                 gap: 5px;
             }
             .btn-hdr {
-                padding: 3.5px 8px;
-                font-size: 9.5px;
+                padding: 3.5px 8.5px;
+                font-size: calc(9.5px + var(--ui-boost));
                 border-radius: 6px;
                 gap: 3.5px;
             }
             #hdrLogBadge {
-                font-size: 8.5px !important;
+                font-size: calc(8.5px + var(--ui-boost)) !important;
                 padding: 0 4px !important;
             }
             .clock-box {
@@ -756,32 +781,32 @@
                 border-radius: 8px;
             }
             .clock-date-line {
-                font-size: 9.5px;
+                font-size: calc(9.5px + var(--ui-boost));
             }
             .clock-time-text {
-                font-size: 13px;
+                font-size: calc(13px + var(--ui-boost));
             }
             .top-summary-grid {
                 gap: 7px;
                 margin-bottom: 6px;
             }
             .grad-card {
-                padding: 7px 10px;
+                padding: 7.5px 11px;
                 border-radius: 11px;
                 gap: 8px;
             }
             .grad-icon-box {
-                width: 30px;
-                height: 30px;
+                width: 31px;
+                height: 31px;
                 border-radius: 8px;
                 font-size: 15px;
             }
             .grad-lbl {
-                font-size: 8.5px;
+                font-size: calc(8.5px + var(--ui-boost));
                 letter-spacing: 0.3px;
             }
             .grad-val {
-                font-size: 13px;
+                font-size: calc(13px + var(--ui-boost));
                 margin-top: 1px;
             }
             .action-strip-box {
@@ -790,25 +815,25 @@
                 gap: 6px;
             }
             .btn-cek-saldo {
-                padding: 5px 11px;
-                font-size: 10.5px;
+                padding: 5.5px 12px;
+                font-size: calc(10.5px + var(--ui-boost));
                 border-radius: 7px;
                 gap: 5px;
             }
             .btn-strip-action {
-                padding: 5px 9px;
-                font-size: 10px;
+                padding: 5.5px 10px;
+                font-size: calc(10px + var(--ui-boost));
                 border-radius: 7px;
                 gap: 4px;
             }
             .jurnal-plain-header {
-                padding: 6px 11px;
-                font-size: 11.5px;
+                padding: 6.5px 11px;
+                font-size: calc(11.5px + var(--ui-boost));
                 border-radius: 8px;
                 margin-bottom: 6px;
             }
             #jurnalCountBadge {
-                font-size: 10.5px !important;
+                font-size: calc(10.5px + var(--ui-boost)) !important;
             }
             .jurnal-filter-bar {
                 padding: 6px 9px;
@@ -817,16 +842,16 @@
                 gap: 5px;
             }
             .filter-label {
-                font-size: 10px;
+                font-size: calc(10px + var(--ui-boost));
             }
             .filter-select, .filter-input {
                 padding: 4px 8px;
-                font-size: 10px;
+                font-size: calc(10px + var(--ui-boost));
                 border-radius: 6px;
             }
             .filter-search-input {
                 padding: 4px 9px;
-                font-size: 10px;
+                font-size: calc(10px + var(--ui-boost));
                 border-radius: 6px;
             }
             .sub-tabs {
@@ -836,8 +861,8 @@
                 margin-bottom: 7px;
             }
             .sub-tab-btn {
-                padding: 5.5px 9px;
-                font-size: 10.5px;
+                padding: 6px 9px;
+                font-size: calc(10.5px + var(--ui-boost));
                 border-radius: 7px;
             }
             .card {
@@ -846,52 +871,52 @@
                 margin-bottom: 8px;
             }
             .card-header {
-                padding: 6px 10px;
-                font-size: 11.5px;
+                padding: 6.5px 10px;
+                font-size: calc(11.5px + var(--ui-boost));
                 border-radius: 7px;
                 margin-bottom: 7px;
             }
             .form-group label {
-                font-size: 10px;
+                font-size: calc(10px + var(--ui-boost));
                 margin-bottom: 2px;
             }
             .form-control {
-                padding: 5.5px 8.5px;
-                font-size: 10.5px;
+                padding: 6px 8.5px;
+                font-size: calc(10.5px + var(--ui-boost));
                 border-radius: 6px;
             }
             .btn {
-                padding: 6.5px 10px;
-                font-size: 10.5px;
+                padding: 7px 10px;
+                font-size: calc(10.5px + var(--ui-boost));
                 border-radius: 7px;
             }
             table {
-                font-size: 10.5px;
+                font-size: calc(10.5px + var(--ui-boost));
             }
             th, td {
-                padding: 4.5px 7px;
+                padding: 5px 7.5px;
             }
             .btn-edit, .btn-delete, .btn-lunas {
-                padding: 2.5px 6.5px;
-                font-size: 9.5px;
+                padding: 3px 7px;
+                font-size: calc(9.5px + var(--ui-boost));
                 border-radius: 4px;
             }
             .badge-lunas, .badge-belum {
-                font-size: 9.5px;
+                font-size: calc(9.5px + var(--ui-boost));
                 padding: 2px 6px;
             }
             .bnav-item {
-                padding: 4px 4px;
+                padding: 4.5px 4px;
             }
             .bnav-indicator {
                 width: 28px;
                 height: 3px;
             }
             .bnav-icon {
-                font-size: 15.5px;
+                font-size: 16px;
             }
             .bnav-lbl {
-                font-size: 9.5px;
+                font-size: calc(9.5px + var(--ui-boost));
                 margin-top: 1px;
             }
             .fab-add-trx {
@@ -902,11 +927,11 @@
                 font-size: 22px;
             }
             .modal-content-popup {
-                max-width: 460px;
+                max-width: 480px;
                 padding: 14px;
             }
             .modal-header-popup h3 {
-                font-size: 12.5px;
+                font-size: calc(12.5px + var(--ui-boost));
             }
             .btn-close-popup {
                 width: 26px;
@@ -967,6 +992,7 @@
                 <div class="header-right">
                     <div class="header-btn-group">
                         <button class="btn-hdr" onclick="openLogModal()" title="Log Aktivitas">📜 Log <span id="hdrLogBadge" style="background:#FACC15; color:#0F172A; padding:0 4px; border-radius:4px; font-size:8px; font-weight:900;">0</span></button>
+                        <button class="btn-hdr" onclick="cycleUiScale()" id="btnUiScaleLabel" title="Sesuaikan Ukuran Tampilan">🔍 Normal+</button>
                         <button class="btn-hdr" onclick="cycleTheme()" id="btnThemeLabel">🎨 Biru</button>
                         <button class="btn-hdr" onclick="openModal('mgmtDataModal')">⚙ Data</button>
                     </div>
@@ -2398,6 +2424,24 @@
         const nextIdx = (themes.indexOf(currentTheme) + 1) % themes.length;
         currentTheme = themes[nextIdx];
         applyTheme(currentTheme);
+    };
+
+    // 4 PILIHAN UKURAN TAMPILAN (PROPORSIONAL [DEFAULT], BESAR, EKSTRA, RINGKAS)
+    const uiScales = ['proporsional', 'besar', 'ekstra', 'compact'];
+    const uiScaleNames = { proporsional: 'Normal+', besar: 'Besar', ekstra: 'Ekstra', compact: 'Ringkas' };
+    let currentUiScale = localStorage.getItem('zencell_ui_scale_pribadi') || 'proporsional';
+    if (!uiScales.includes(currentUiScale)) currentUiScale = 'proporsional';
+    function applyUiScale(sc) {
+        document.documentElement.setAttribute('data-ui-scale', sc);
+        const btn = document.getElementById('btnUiScaleLabel');
+        if (btn) btn.innerText = `🔍 ${uiScaleNames[sc] || 'Normal+'}`;
+        localStorage.setItem('zencell_ui_scale_pribadi', sc);
+    }
+    applyUiScale(currentUiScale);
+    window.cycleUiScale = function() {
+        const nextIdx = (uiScales.indexOf(currentUiScale) + 1) % uiScales.length;
+        currentUiScale = uiScales[nextIdx];
+        applyUiScale(currentUiScale);
     };
 
     let selectedDateFilter = getTodayIsoStr();
