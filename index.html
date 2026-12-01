@@ -5185,14 +5185,16 @@
                                 <div>${g.latestWaktu}</div>
                                 ${countPinjaman > 1 ? `<div style="font-size:9px; font-weight:800; color:#7E22CE;">📌 ${countPinjaman}x Pinjaman</div>` : ''}
                             </td>
-                            <td style="text-align:left;">
-                                <button type="button" onclick="openDetailPiutangNama('${safeKey}')" style="text-align:left; padding:4px 8px; border-radius:7px; border:1px solid #C084FC; background:rgba(147,51,234,0.08); color:var(--text); cursor:pointer; display:flex; flex-direction:column; gap:2px;">
-                                    <span style="font-weight:800; font-size:11px; display:flex; align-items:center; gap:5px;">
-                                        <span>👤 ${g.nama}</span>
-                                        <span style="background:#7E22CE; color:#FFF; font-size:9px; padding:1px 6px; border-radius:10px;">${countPinjaman}x</span>
-                                    </span>
-                                    <span style="font-size:9px; font-weight:800; color:#7E22CE;">📋 Klik lihat ngutang kapan aja ➔</span>
-                                </button>
+                            <td style="text-align:left; font-weight:800;">
+                                ${countPinjaman > 1 ? `
+                                    <button type="button" onclick="openDetailPiutangNama('${safeKey}')" style="text-align:left; padding:4px 8px; border-radius:7px; border:1px solid #C084FC; background:rgba(147,51,234,0.08); color:var(--text); cursor:pointer; display:flex; flex-direction:column; gap:2px;">
+                                        <span style="font-weight:800; font-size:11px; display:flex; align-items:center; gap:5px;">
+                                            <span>👤 ${g.nama}</span>
+                                            <span style="background:#7E22CE; color:#FFF; font-size:9px; padding:1px 6px; border-radius:10px;">${countPinjaman}x</span>
+                                        </span>
+                                        <span style="font-size:9px; font-weight:800; color:#7E22CE;">📋 Klik lihat ngutang kapan aja ➔</span>
+                                    </button>
+                                ` : g.nama}
                             </td>
                             <td class="text-debit">
                                 <div style="font-weight:800;">${formatRp(totalNom)}</div>
@@ -5206,15 +5208,17 @@
                             <td style="text-align:left; white-space:normal; min-width:190px;">
                                 ${ringkasanPinjamanHtml}
                                 ${historyHtml}
-                                <div style="margin-top:3px;">
-                                    <a href="javascript:void(0)" onclick="openDetailPiutangNama('${safeKey}')" style="font-size:9px; font-weight:800; color:#7E22CE; text-decoration:underline;">🔍 Buka Rekapan Lanjutan (${countPinjaman} pinjaman)</a>
-                                </div>
+                                ${countPinjaman > 1 ? `
+                                    <div style="margin-top:3px;">
+                                        <a href="javascript:void(0)" onclick="openDetailPiutangNama('${safeKey}')" style="font-size:9px; font-weight:800; color:#7E22CE; text-decoration:underline;">🔍 Buka Rekapan Lanjutan (${countPinjaman} pinjaman)</a>
+                                    </div>
+                                ` : ''}
                             </td>
                             <td style="text-align:center;">
                                 <span class="${isLunas ? 'badge-lunas' : 'badge-belum'}">${isLunas ? 'LUNAS' : (sudahDibayar > 0 ? 'DICICIL' : 'BELUM LUNAS')}</span>
                             </td>
                             <td style="text-align:center;">
-                                <button class="btn-edit" style="background:#7E22CE; color:#FFF;" onclick="openDetailPiutangNama('${safeKey}')">📋 Rincian (${countPinjaman})</button>
+                                ${countPinjaman > 1 ? `<button class="btn-edit" style="background:#7E22CE; color:#FFF;" onclick="openDetailPiutangNama('${safeKey}')">📋 Rincian (${countPinjaman})</button>` : ''}
                                 ${!isLunas ? `<button class="btn-lunas" onclick="openCicilPiutangGroupModal('${safeKey}')">💵 Cicil/Lunas</button>` : ''}
                                 ${countPinjaman === 1 ? `
                                     <button class="btn-edit" onclick="editPiutangItem(${singleItem.id})">Edit</button>
