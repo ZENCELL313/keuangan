@@ -1055,21 +1055,21 @@
                     <div class="grad-card grad-card-green" onclick="switchMainPage('page-laporan', 'sub-rekap-harian')">
                         <div class="grad-icon-box">📈</div>
                         <div class="grad-info">
-                            <div class="grad-lbl">Selisih Hari Ini</div>
+                            <div class="grad-lbl" id="lblTopSelisih">Selisih Hari Ini</div>
                             <div class="grad-val" id="topSelisihHariIni">Rp0</div>
                         </div>
                     </div>
                     <div class="grad-card grad-card-blue" onclick="switchMainPage('page-transaksi')">
                         <div class="grad-icon-box">💸</div>
                         <div class="grad-info">
-                            <div class="grad-lbl">Pengeluaran Hari Ini</div>
+                            <div class="grad-lbl" id="lblTopPengeluaran">Pengeluaran Hari Ini</div>
                             <div class="grad-val" id="topPengeluaranHariIni">Rp0</div>
                         </div>
                     </div>
                     <div class="grad-card grad-card-teal" onclick="switchMainPage('page-laporan', 'sub-fast-money')" title="Klik untuk buka Laporan & Grafik Kurva Harian Fast Money">
                         <div class="grad-icon-box">⚡</div>
                         <div class="grad-info">
-                            <div class="grad-lbl">Fast Money 📈</div>
+                            <div class="grad-lbl" id="lblTopFastMoney">Fast Money 📈</div>
                             <div class="grad-val" id="topFastMoney">Rp0</div>
                         </div>
                     </div>
@@ -5270,6 +5270,101 @@
                 </tr>
             `;
         }
+        if (typeof window.updateTopDynamicCards === 'function') {
+            window.updateTopDynamicCards();
+        }
+    };
+
+    window.updateTopDynamicCards = function() {
+        const todayIso = getTodayIsoStr();
+        const mode = document.getElementById('filterModeJurnal')?.value || 'DATE';
+        const activeDateIso = (!selectedDateFilter || selectedDateFilter === 'ALL') ? todayIso : selectedDateFilter;
+        const activeMonthStr = selectedMonthFilter || todayIso.slice(0, 7);
+        const blnShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        let periodSuffix = 'Hari Ini';
+        let fmLabel = 'Fast Money 📈';
+        let cutoffIso = todayIso;
+
+        if (mode === 'DATE') {
+            cutoffIso = activeDateIso;
+            if (activeDateIso !== todayIso) {
+                const parts = activeDateIso.split('-');
+                const shortD = `${String(Number(parts[2]) || 1).padStart(2, '0')} ${blnShort[(Number(parts[1]) || 1) - 1] || ''}`;
+                periodSuffix = `(${shortD})`;
+                fmLabel = `Fast Money (${shortD}) 📈`;
+            }
+        } else if (mode === 'MONTH') {
+            cutoffIso = `${activeMonthStr}-31`;
+            const parts = activeMonthStr.split('-');
+            const shortM = `${blnShort[(Number(parts[1]) || 1) - 1] || ''} ${parts[0]}`;
+            periodSuffix = `(${shortM})`;
+            fmLabel = `Fast Money (${shortM}) 📈`;
+        } else {
+            cutoffIso = '9999-12-31';
+            periodSuffix = '(Semua Tgl)';
+            fmLabel = 'Fast Money 📈';
+        }
+
+        const fastSet = new Set(akunFastMoney);
+        const snap = window._latestSaldoSnapshot || {};
+        const targetIndukMap = snap.targetIndukByAccount || {};
+        const baseRealtimeFastMoney = typeof snap.totalFastMoney === 'number' ? snap.totalFastMoney : 0;
+
+        let activeMasuk = 0;
+        let activePengeluaran = 0;
+        let fastDeltaAfterCutoff = 0;
+
+        transaksiJurnal.forEach(t => {
+            const cleanIso = extractIsoDate(t.isoDate, t.waktu) || todayIso;
+            const nom = Number(t.nominal) || 0;
+            const isTransfer = t.jenisKas === 'TRANSFER' || t.jenis === 'PINDAH SALDO' || t.jenis === 'PIUTANG';
+            const isTitipanTrx = t.jenis === 'TITIPAN / DEPOSITO' || Boolean(resolveTargetPotonganSaldo(t.akun)) || Boolean(t.akunTujuan && resolveTargetPotonganSaldo(t.akunTujuan));
+
+            const matchesFilter = mode === 'DATE'
+                ? (cleanIso === activeDateIso)
+                : (mode === 'MONTH' ? cleanIso.startsWith(activeMonthStr) : true);
+
+            if (matchesFilter && !isTransfer && !isTitipanTrx) {
+                if (t.jenisKas === 'MASUK') activeMasuk += nom;
+                if (t.jenisKas === 'KELUAR') activePengeluaran += nom;
+            }
+
+            if (cleanIso > cutoffIso && nom > 0) {
+                const isAkunFast = fastSet.has(t.akun);
+                const isTujuanFast = Boolean(t.akunTujuan && fastSet.has(t.akunTujuan));
+                const tInduk = targetIndukMap[t.akun] || resolveTargetPotonganSaldo(t.akun);
+                const isIndukFast = Boolean(tInduk && fastSet.has(tInduk));
+
+                if (!isTransfer && t.jenisKas === 'MASUK') {
+                    if (isAkunFast) fastDeltaAfterCutoff += nom;
+                    else if (isIndukFast) fastDeltaAfterCutoff -= nom;
+                } else if (!isTransfer && t.jenisKas === 'KELUAR') {
+                    if (isAkunFast) fastDeltaAfterCutoff -= nom;
+                    else if (isIndukFast) fastDeltaAfterCutoff += nom;
+                } else if (isTransfer) {
+                    if (!isAkunFast && isTujuanFast) fastDeltaAfterCutoff += nom;
+                    else if (isAkunFast && !isTujuanFast) fastDeltaAfterCutoff -= nom;
+                }
+            }
+        });
+
+        const activeSelisih = activeMasuk - activePengeluaran;
+        const activeFastMoney = baseRealtimeFastMoney - fastDeltaAfterCutoff;
+
+        const lblSel = document.getElementById('lblTopSelisih');
+        if (lblSel) lblSel.innerText = `Selisih ${periodSuffix}`;
+        const lblPeng = document.getElementById('lblTopPengeluaran');
+        if (lblPeng) lblPeng.innerText = `Pengeluaran ${periodSuffix}`;
+        const lblFm = document.getElementById('lblTopFastMoney');
+        if (lblFm) lblFm.innerText = fmLabel;
+
+        const elTopSelisih = document.getElementById('topSelisihHariIni');
+        if (elTopSelisih) elTopSelisih.innerText = formatSelisih(activeSelisih);
+        const elTopPeng = document.getElementById('topPengeluaranHariIni');
+        if (elTopPeng) elTopPeng.innerText = formatRp(activePengeluaran);
+        const elTopFm = document.getElementById('topFastMoney');
+        if (elTopFm) elTopFm.innerText = formatRp(activeFastMoney);
     };
 
     window.renderTables = function() {
@@ -5403,12 +5498,9 @@
         document.getElementById('sSaldoRiilSaya').innerText = formatRp(sumSaldoRiilMurni);
         document.getElementById('dSaldoRiilSaya').innerText = formatRp(sumSaldoRiilMurni);
 
-        const hI_Selisih = hI_Masuk - hI_Pengeluaran;
-        const elTopSelisih = document.getElementById('topSelisihHariIni');
-        if (elTopSelisih) elTopSelisih.innerText = formatSelisih(hI_Selisih);
-        document.getElementById('topPengeluaranHariIni').innerText = formatRp(hI_Pengeluaran);
-        document.getElementById('topFastMoney').innerText = formatRp(totalFastMoney);
+        window._latestSaldoSnapshot = { rekapSaldo, rawSaldo, targetIndukByAccount, totalPotonganInduk, displaySaldo, totalFastMoney };
         document.getElementById('topTotalSaldoRiil').innerText = formatRp(sumSaldoRiilMurni);
+        window.updateTopDynamicCards();
 
         // Update 4 Kartu Informasi Saldo (1. Tunai, 2. Brankas, 3. SeaBank & Krom Bank Terpisah, 4. Piutang)
         const findAccByPatterns = (patterns, fallback) => {
