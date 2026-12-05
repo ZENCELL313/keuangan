@@ -1141,9 +1141,6 @@
                     <button class="btn-strip-action" style="border-color:#F59E0B; color:#B45309;" onclick="openTitipanTab('ALL')">
                         📘 Rekap Titipan & Bunga 3,5%
                     </button>
-                    <button class="btn-strip-action" style="border-color:#6366F1; color:#4338CA; background:#EEF2FF;" onclick="openVoiceAiModal()">
-                        🎙️ Suara AI
-                    </button>
                 </div>
             </div>
         </div>
@@ -1173,6 +1170,12 @@
                         <span id="jurnalCountBadge" style="font-size:10px; font-weight:800;">0 TRX</span>
                         <button type="button" id="btnResetJurnalFilter" onclick="resetJurnalFiltersToToday()" style="display:none; background:#F43F5E; color:#FFF; border:none; padding:3px 8px; border-radius:4px; font-size:9.5px; font-weight:800; cursor:pointer;">Reset Hari Ini</button>
                     </div>
+                </div>
+
+                <!-- Banner Peringatan Saat Membuka / Mengedit Tanggal Sebelumnya di Jurnal -->
+                <div id="jurnalPastDateWarningBanner" style="display:none; margin-bottom:6px; padding:6px 10px; border-radius:8px; background:rgba(245,158,11,0.16); border:1.5px solid #F59E0B; color:var(--text); font-size:10.5px; font-weight:700; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                    <div id="jurnalPastDateWarningText">⚠️ Saat ini Anda sedang membuka / mengedit Jurnal pada tanggal sebelumnya.</div>
+                    <button type="button" onclick="resetJurnalFiltersToToday()" style="background:#D97706; color:#FFF; border:none; padding:4px 9px; border-radius:6px; font-size:9.5px; font-weight:800; cursor:pointer; flex-shrink:0;">📅 Kembali ke Hari Ini</button>
                 </div>
 
                 <div class="table-responsive" style="background: var(--card);">
@@ -1787,9 +1790,8 @@
             </div>
         </div>
 
-        <!-- FLOATING ACTION BUTTONS (MIC AI & +) COMPACT (DISEMBUNYIKAN SAAT MODE JADWAL / CATATAN) -->
+        <!-- FLOATING ACTION BUTTON (+) COMPACT (DISEMBUNYIKAN SAAT MODE JADWAL / CATATAN) -->
         <div id="fabGroup" class="fab-group">
-            <button id="fabVoiceAi" class="fab-mic-ai" onclick="openVoiceAiModal()" title="Catat Transaksi, Pindah Saldo & Hutang via Suara AI">🎙️</button>
             <button id="fabAddTrx" class="fab-add-trx" onclick="openNewTrxPopup()" title="Input Transaksi Baru">+</button>
         </div>
 
@@ -1833,15 +1835,34 @@
         </div>
         <form id="formTrx">
             <input type="hidden" id="editIndex" value="-1">
+
+            <!-- NOTIFIKASI PERINGATAN JIKA SEDANG INPUT / EDIT DI TANGGAL SEBELUMNYA -->
+            <div id="trxPopupPastDateWarning" style="display:none; margin-bottom:10px; padding:8px 10px; border-radius:10px; background:rgba(245,158,11,0.16); border:2px solid #F59E0B; align-items:flex-start; justify-content:space-between; gap:8px;">
+                <div style="font-size:10px; line-height:1.35;">
+                    <div style="font-weight:900; color:#D97706; text-transform:uppercase;">⚠️ PERHATIAN: TANGGAL SEBELUMNYA</div>
+                    <div id="trxPopupPastDateWarningText" style="margin-top:2px; font-weight:700; color:var(--text);">Saat ini Anda sedang menginput / mengedit pada tanggal sebelumnya (bukan hari ini).</div>
+                </div>
+                <button type="button" onclick="setTrxPopupDateToToday()" style="background:#D97706; color:#FFF; border:none; padding:5px 8px; border-radius:7px; font-size:9.5px; font-weight:800; cursor:pointer; white-space:nowrap; flex-shrink:0;">📅 Ubah ke Hari Ini</button>
+            </div>
+
+            <!-- FITUR #5: TOMBOL TRANSAKSI LANGGANAN / FAVORIT 1-KLIK (QUICK TEMPLATE) -->
+            <div style="padding:8px 9px; border-radius:10px; background:var(--strip-bg); border:1px solid var(--strip-border); margin-bottom:9px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px;">
+                    <span style="font-size:10px; font-weight:900; text-transform:uppercase; color:var(--accent);">⚡ Transaksi Favorit 1-Klik</span>
+                    <button type="button" onclick="saveCurrentFormAsQuickTemplate()" style="background:#0284C7; color:#FFF; border:none; padding:3px 8px; border-radius:6px; font-size:9px; font-weight:800; cursor:pointer;" title="Simpan isian form di bawah ini menjadi tombol shortcut 1-klik baru">+ Simpan Isian Jadi Favorit</button>
+                </div>
+                <div id="quickTemplatesList" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
+            </div>
+
             <div class="form-group">
                 <label>Tanggal Transaksi</label>
-                <input type="date" id="tglTransaksi" class="form-control" required>
+                <input type="date" id="tglTransaksi" class="form-control" style="cursor:pointer;" onclick="try{this.showPicker()}catch(e){}" onchange="updateTrxPopupPastDateWarning()" required>
             </div>
             <div class="form-group">
                 <label>Keterangan Transaksi</label>
                 <input type="text" id="keterangan" list="listVlookup" class="form-control" placeholder="Ketik keterangan (JAJAN, BENSIN...)" autocomplete="off" required>
                 <datalist id="listVlookup"></datalist>
-                <div id="vlookupNotice" class="vlookup-badge">⚡ Auto-Fill VLOOKUP Terdeteksi!</div>
+                <div id="vlookupNotice" class="vlookup-badge">⚡ Auto-Fill VLOOKUP / Favorit Terdeteksi!</div>
                 <div id="vlookupChips" class="chip-row"></div>
             </div>
             <div class="form-group">
@@ -2950,8 +2971,142 @@
         }
     };
 
+    // FITUR #5: TOMBOL TRANSAKSI LANGGANAN / FAVORIT 1-KLIK (QUICK TEMPLATE)
+    const defaultQuickTemplates = [
+        { id: 'tpl-jajan-10k', label: '🥤 Jajan 10rb', keterangan: 'JAJAN', kategori: 'JAJAN', jenisKas: 'KELUAR', akun: 'TUNAI', nominal: 10000 },
+        { id: 'tpl-makan-15k', label: '🍛 Makan 15rb', keterangan: 'MAKANAN', kategori: 'MAKANAN', jenisKas: 'KELUAR', akun: 'TUNAI', nominal: 15000 },
+        { id: 'tpl-bensin-20k', label: '⛽ Bensin 20rb', keterangan: 'BENSIN', kategori: 'BENSIN', jenisKas: 'KELUAR', akun: 'TUNAI', nominal: 20000 },
+        { id: 'tpl-cuan-konter', label: '💰 Cuan Konter', keterangan: 'CUAN KONTER', kategori: 'CUAN KONTER', jenisKas: 'MASUK', akun: 'TUNAI', nominal: 0 },
+        { id: 'tpl-belanja-konter', label: '📦 Belanja Konter', keterangan: 'BELANJA KONTER', kategori: 'BELANJA KONTER', jenisKas: 'KELUAR', akun: 'SEABANK', nominal: 0 }
+    ];
+    let quickTemplatesList = [...defaultQuickTemplates];
+    try {
+        const savedQt = localStorage.getItem('zencell_quick_templates_v1');
+        if (savedQt) {
+            const parsedQt = JSON.parse(savedQt);
+            if (Array.isArray(parsedQt) && parsedQt.length > 0) quickTemplatesList = parsedQt;
+        }
+    } catch (e) {}
+
+    function saveQuickTemplatesLocal() {
+        try {
+            localStorage.setItem('zencell_quick_templates_v1', JSON.stringify(quickTemplatesList));
+        } catch (e) {}
+    }
+
+    window.renderQuickTemplatesBox = function() {
+        const cont = document.getElementById('quickTemplatesList');
+        if (!cont) return;
+        if (!quickTemplatesList.length) {
+            cont.innerHTML = '<div style="font-size:9.5px; color:var(--text-muted); font-style:italic;">Belum ada tombol favorit. Isi keterangan & nominal di bawah lalu klik "+ Simpan Isian Jadi Favorit".</div>';
+            return;
+        }
+        cont.innerHTML = quickTemplatesList.map((tpl, idx) => {
+            const isMasuk = tpl.jenisKas === 'MASUK';
+            const bgStyle = isMasuk
+                ? 'background:rgba(22,163,74,0.12); border:1px solid #16A34A; color:var(--text);'
+                : 'background:var(--card); border:1px solid var(--border); color:var(--text);';
+            return `
+                <div style="display:inline-flex; align-items:center; border-radius:7px; overflow:hidden; font-size:9.5px; font-weight:800; ${bgStyle}">
+                    <button type="button" onclick="applyQuickTemplateByIdx(${idx})" style="background:transparent; border:none; color:inherit; padding:4px 7px; font-size:9.5px; font-weight:800; cursor:pointer;" title="Isi otomatis: ${tpl.keterangan} (${tpl.jenisKas} • ${tpl.akun}${tpl.nominal > 0 ? ' • ' + formatRp(tpl.nominal) : ''})">${tpl.label}</button>
+                    <button type="button" onclick="removeQuickTemplateByIdx(${idx})" style="background:transparent; border:none; border-left:1px solid var(--border); color:var(--text-muted); padding:4px 5px; font-size:9.5px; font-weight:900; cursor:pointer;" title="Hapus tombol favorit ini">&times;</button>
+                </div>
+            `;
+        }).join('');
+    };
+
+    window.applyQuickTemplateByIdx = function(idx) {
+        const tpl = quickTemplatesList[idx];
+        if (!tpl) return;
+        const ketEl = document.getElementById('keterangan');
+        const katEl = document.getElementById('kategori');
+        const kasEl = document.getElementById('jenisKas');
+        const akEl = document.getElementById('sumberSaldo');
+        const tujEl = document.getElementById('akunTujuanTrx');
+        const nomEl = document.getElementById('nominal');
+        const nomDispEl = document.getElementById('nominalDisplay');
+        const noticeEl = document.getElementById('vlookupNotice');
+
+        if (ketEl) ketEl.value = tpl.keterangan || '';
+        if (katEl && kategoriList.includes(tpl.kategori)) katEl.value = tpl.kategori;
+        if (kasEl) kasEl.value = tpl.jenisKas || 'KELUAR';
+        onChangeJenisKasForm();
+
+        const matchedAkun = saldoList.find(s => s.toUpperCase() === String(tpl.akun || '').toUpperCase()) || saldoList[0] || 'TUNAI';
+        if (akEl) akEl.value = matchedAkun;
+        if (tpl.akunTujuan && tujEl) {
+            const matchedTuj = saldoList.find(s => s.toUpperCase() === String(tpl.akunTujuan || '').toUpperCase()) || saldoList[1] || 'SEABANK';
+            tujEl.value = matchedTuj;
+        }
+        if (tpl.nominal > 0) {
+            if (nomEl) nomEl.value = String(tpl.nominal);
+            if (nomDispEl) nomDispEl.value = Number(tpl.nominal).toLocaleString('id-ID');
+        } else if (nomDispEl) {
+            setTimeout(() => nomDispEl.focus(), 50);
+        }
+        if (noticeEl) noticeEl.style.display = 'block';
+    };
+
+    window.saveCurrentFormAsQuickTemplate = function() {
+        const ket = (document.getElementById('keterangan')?.value || '').trim();
+        if (!ket) {
+            alert('Isi Keterangan terlebih dahulu sebelum menyimpan ke Favorit!');
+            return;
+        }
+        const kat = document.getElementById('kategori')?.value || kategoriList[0];
+        const jenisKas = document.getElementById('jenisKas')?.value || 'KELUAR';
+        const akun = document.getElementById('sumberSaldo')?.value || (saldoList[0] || 'TUNAI');
+        const akunTujuan = document.getElementById('akunTujuanTrx')?.value || (saldoList[1] || 'SEABANK');
+        const nom = parseFloat(document.getElementById('nominal')?.value) || 0;
+
+        const nomLabel = (nom >= 1000 && nom % 1000 === 0) ? ` ${nom / 1000}rb` : (nom > 0 ? ` ${formatRp(nom)}` : '');
+        const iconPrefix = jenisKas === 'MASUK' ? '💰 ' : (jenisKas === 'TRANSFER' ? '🔄 ' : '⚡ ');
+        quickTemplatesList.push({
+            id: 'tpl-' + Date.now(),
+            label: `${iconPrefix}${ket}${nomLabel}`,
+            keterangan: ket,
+            kategori: kat,
+            jenisKas,
+            akun,
+            ...(jenisKas === 'TRANSFER' ? { akunTujuan } : {}),
+            nominal: nom > 0 ? nom : 0
+        });
+        saveQuickTemplatesLocal();
+        window.renderQuickTemplatesBox();
+    };
+
+    window.removeQuickTemplateByIdx = function(idx) {
+        quickTemplatesList.splice(idx, 1);
+        saveQuickTemplatesLocal();
+        window.renderQuickTemplatesBox();
+    };
+
+    window.updateTrxPopupPastDateWarning = function() {
+        const todayIso = getTodayIsoStr();
+        const tglVal = document.getElementById('tglTransaksi')?.value || todayIso;
+        const warnBox = document.getElementById('trxPopupPastDateWarning');
+        const warnTxt = document.getElementById('trxPopupPastDateWarningText');
+        if (!warnBox) return;
+        if (tglVal !== todayIso) {
+            warnBox.style.display = 'flex';
+            if (warnTxt) {
+                warnTxt.innerHTML = `Saat ini Anda sedang menginput / mengedit pada tanggal <b style="font-family:monospace; text-decoration:underline;">${tglVal}</b> (bukan hari ini).`;
+            }
+        } else {
+            warnBox.style.display = 'none';
+        }
+    };
+
+    window.setTrxPopupDateToToday = function() {
+        const tglEl = document.getElementById('tglTransaksi');
+        if (tglEl) tglEl.value = getTodayIsoStr();
+        window.updateTrxPopupPastDateWarning();
+    };
+
     window.openNewTrxPopup = function() {
         cancelEdit();
+        window.renderQuickTemplatesBox();
+        window.updateTrxPopupPastDateWarning();
         openModal('popupTrxModal');
         setTimeout(() => document.getElementById('keterangan').focus(), 100);
     };
@@ -4907,6 +5062,8 @@
         onChangeJenisKasForm();
         document.getElementById('nominal').value = t.nominal;
         document.getElementById('nominalDisplay').value = Number(t.nominal).toLocaleString('id-ID');
+        window.renderQuickTemplatesBox();
+        window.updateTrxPopupPastDateWarning();
         openModal('popupTrxModal');
     };
 
@@ -4914,9 +5071,19 @@
         document.getElementById('editIndex').value = '-1';
         document.getElementById('formTrx').reset();
         setTodayDateInput();
+        const mode = document.getElementById('filterModeJurnal')?.value || 'DATE';
+        const tglEl = document.getElementById('tglTransaksi');
+        if (tglEl) {
+            tglEl.value = (mode === 'DATE' && selectedDateFilter && selectedDateFilter !== 'ALL')
+                ? selectedDateFilter
+                : getTodayIsoStr();
+        }
         onChangeJenisKasForm();
         document.getElementById('nominal').value = '0';
         document.getElementById('nominalDisplay').value = '';
+        const noticeEl = document.getElementById('vlookupNotice');
+        if (noticeEl) noticeEl.style.display = 'none';
+        window.updateTrxPopupPastDateWarning();
     };
 
     window.deleteTrx = function(index) {
@@ -5159,6 +5326,19 @@
         if (btnReset) {
             const isDefault = mode === 'DATE' && selectedDateFilter === getTodayIsoStr() && katFilter === 'ALL' && masukFilter === 'ALL' && keluarFilter === 'ALL' && !qSearch;
             btnReset.style.display = isDefault ? 'none' : 'inline-block';
+        }
+
+        const pastBanner = document.getElementById('jurnalPastDateWarningBanner');
+        const pastBannerTxt = document.getElementById('jurnalPastDateWarningText');
+        if (pastBanner) {
+            if (mode === 'DATE' && selectedDateFilter && selectedDateFilter !== 'ALL' && selectedDateFilter !== getTodayIsoStr()) {
+                pastBanner.style.display = 'flex';
+                if (pastBannerTxt) {
+                    pastBannerTxt.innerHTML = `⚠️ Saat ini Anda sedang membuka / mengedit Jurnal pada tanggal sebelumnya (<b style="font-family:monospace; text-decoration:underline;">${selectedDateFilter}</b>). Tombol <b>(+) Input Transaksi</b> otomatis mencatat di tanggal <b style="font-family:monospace;">${selectedDateFilter}</b>.`;
+                }
+            } else {
+                pastBanner.style.display = 'none';
+            }
         }
 
         let filteredList = transaksiJurnal.map((t, idx) => ({ ...t, originalIndex: idx }));
