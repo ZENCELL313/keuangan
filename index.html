@@ -5365,6 +5365,10 @@
             : (mode === 'MONTH' ? ` (${selectedMonthFilter})` : ' (SEMUA)');
         document.getElementById('jurnalCountBadge').innerText = `${filteredList.length} TRX${badgeSuffix}`;
 
+        if (typeof window.updateTopDynamicCards === 'function') {
+            window.updateTopDynamicCards();
+        }
+
         if (filteredList.length === 0) {
             bJurnal.innerHTML = `<tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:14px;">Tidak ada transaksi pada tanggal/filter ini.</td></tr>`;
             if (fJurnal) fJurnal.innerHTML = '';
