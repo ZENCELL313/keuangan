@@ -1110,11 +1110,26 @@
         <div class="scrollable-body">
             <!-- HALAMAN 1: TRANSAKSI (JURNAL TRANSAKSI HARIAN) -->
             <div id="page-transaksi" class="page-view active">
-                <div class="jurnal-plain-header">
-                    <span>📖 JURNAL TRANSAKSI HARIAN</span>
+                <div class="jurnal-plain-header" style="flex-wrap:wrap; gap:6px;">
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                        <span>📖 JURNAL TRANSAKSI HARIAN</span>
+                        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px; text-transform:none;">
+                            <select id="filterModeJurnalTop" class="filter-select" onchange="onChangeFilterModeJurnal(this.value)">
+                                <option value="DATE">📅 Per Hari</option>
+                                <option value="MONTH">🗓️ Per Bulan</option>
+                                <option value="ALL">📅 Semua Tgl</option>
+                            </select>
+                            <div id="datePickerGroupTop" style="display:inline-flex; align-items:center; gap:3px;">
+                                <button type="button" class="filter-select" style="cursor:pointer; padding:4px 7px;" onclick="shiftJurnalDateByDays(-1)" title="Tanggal Sebelumnya (H-1)">◀</button>
+                                <input type="date" id="datePickerFilterTop" class="filter-input" style="cursor:pointer;" onclick="try{this.showPicker()}catch(e){}" onchange="filterJurnalByDatePicker(this.value)">
+                                <button type="button" class="filter-select" style="cursor:pointer; padding:4px 7px;" onclick="shiftJurnalDateByDays(1)" title="Tanggal Berikutnya (H+1)">▶</button>
+                            </div>
+                            <input type="month" id="monthPickerFilterTop" class="filter-input" style="display:none; cursor:pointer;" onclick="try{this.showPicker()}catch(e){}" onchange="filterJurnalByMonthPicker(this.value)">
+                        </div>
+                    </div>
                     <div style="display:flex; align-items:center; gap:6px;">
                         <span id="jurnalCountBadge" style="font-size:10px; font-weight:800;">0 TRX</span>
-                        <button type="button" id="btnResetJurnalFilter" onclick="resetJurnalFiltersToToday()" style="display:none; background:#F43F5E; color:#FFF; border:none; padding:2px 8px; border-radius:4px; font-size:9px; font-weight:800; cursor:pointer;">Reset Hari Ini</button>
+                        <button type="button" id="btnResetJurnalFilter" onclick="resetJurnalFiltersToToday()" style="display:none; background:#F43F5E; color:#FFF; border:none; padding:3px 8px; border-radius:4px; font-size:9.5px; font-weight:800; cursor:pointer;">Reset Hari Ini</button>
                     </div>
                 </div>
 
@@ -1123,15 +1138,19 @@
                         <thead>
                             <tr>
                                 <th rowspan="2" style="vertical-align:middle;">NO</th>
-                                <th rowspan="2" style="vertical-align:top; min-width:118px;">
+                                <th rowspan="2" style="vertical-align:top; min-width:128px;">
                                     <div>WAKTU</div>
-                                    <select id="filterModeJurnal" class="th-col-filter" onchange="onChangeFilterModeJurnal()">
+                                    <select id="filterModeJurnal" class="th-col-filter" onchange="onChangeFilterModeJurnal(this.value)">
                                         <option value="DATE">📅 Per Hari</option>
                                         <option value="MONTH">🗓️ Per Bulan</option>
                                         <option value="ALL">📅 Semua Tgl</option>
                                     </select>
-                                    <input type="date" id="datePickerFilter" class="th-col-filter" onchange="filterJurnalByDatePicker(this.value)">
-                                    <input type="month" id="monthPickerFilter" class="th-col-filter" style="display:none;" onchange="filterJurnalByMonthPicker(this.value)">
+                                    <div id="datePickerGroupCol" style="display:flex; align-items:center; gap:2px; margin-top:3px;">
+                                        <button type="button" class="th-col-filter" style="width:auto; margin-top:0; padding:2px 5px; cursor:pointer;" onclick="shiftJurnalDateByDays(-1)" title="H-1">◀</button>
+                                        <input type="date" id="datePickerFilter" class="th-col-filter" style="margin-top:0; flex:1; min-width:0; cursor:pointer;" onclick="try{this.showPicker()}catch(e){}" onchange="filterJurnalByDatePicker(this.value)">
+                                        <button type="button" class="th-col-filter" style="width:auto; margin-top:0; padding:2px 5px; cursor:pointer;" onclick="shiftJurnalDateByDays(1)" title="H+1">▶</button>
+                                    </div>
+                                    <input type="month" id="monthPickerFilter" class="th-col-filter" style="display:none; cursor:pointer;" onclick="try{this.showPicker()}catch(e){}" onchange="filterJurnalByMonthPicker(this.value)">
                                 </th>
                                 <th rowspan="2" style="text-align:left; vertical-align:top; min-width:155px;">
                                     <div>KETERANGAN</div>
@@ -2206,7 +2225,7 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-app.js";
-    import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-database.js";
+    import { getDatabase, ref, onValue, set, update, goOffline, goOnline } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-database.js";
 
     const firebaseConfig = {
         apiKey: "AIzaSyDcOeS1jvbHdT1SRI8CKZwFQx7ZDNXp12c",
@@ -2509,7 +2528,7 @@
             detail,
             tipe
         });
-        if (logsData.length > 250) logsData = logsData.slice(0, 250);
+        if (logsData.length > 80) logsData = logsData.slice(0, 80);
         updateLogBadge();
     }
 
@@ -2644,6 +2663,8 @@
         if (tglEl && !tglEl.value) tglEl.value = today;
         const dpJurnal = document.getElementById('datePickerFilter');
         if (dpJurnal && !dpJurnal.value) dpJurnal.value = today;
+        const dpJurnalTop = document.getElementById('datePickerFilterTop');
+        if (dpJurnalTop && !dpJurnalTop.value) dpJurnalTop.value = today;
         const jTgl = document.getElementById('jadwalTgl');
         if (jTgl && !jTgl.value) jTgl.value = today;
         const rDateEl = document.getElementById('rekapDatePicker');
@@ -2652,6 +2673,8 @@
         if (monthEl && !monthEl.value) monthEl.value = today.slice(0, 7);
         const mpJurnal = document.getElementById('monthPickerFilter');
         if (mpJurnal && !mpJurnal.value) mpJurnal.value = today.slice(0, 7);
+        const mpJurnalTop = document.getElementById('monthPickerFilterTop');
+        if (mpJurnalTop && !mpJurnalTop.value) mpJurnalTop.value = today.slice(0, 7);
     }
 
     const formatRp = (num) => {
@@ -2921,6 +2944,8 @@
         el.value = val ? Number(val).toLocaleString('id-ID') : '';
     };
 
+    const lastSyncedBranches = {};
+
     onValue(ref(db, 'keuanganData'), (snapshot) => {
         const data = snapshot.val();
         isInitialLoaded = true;
@@ -2938,7 +2963,18 @@
             vlookupMaster = (data.vlookup && Object.keys(data.vlookup).length > 0) ? data.vlookup : { ...defaultMaster };
             jadwalData = Array.isArray(data.jadwal) ? data.jadwal.filter(Boolean) : [];
             catatanData = Array.isArray(data.catatan) ? data.catatan.filter(Boolean) : [];
-            logsData = Array.isArray(data.logs) ? data.logs.filter(Boolean) : [];
+            logsData = Array.isArray(data.logs) ? data.logs.filter(Boolean).slice(0, 80) : [];
+
+            lastSyncedBranches.transaksi = JSON.stringify(transaksiJurnal);
+            lastSyncedBranches.piutang = JSON.stringify(piutangData);
+            lastSyncedBranches.saldoAwal = JSON.stringify(saldoAwalData);
+            lastSyncedBranches.vlookup = JSON.stringify(vlookupMaster);
+            lastSyncedBranches.saldoList = JSON.stringify(saldoList);
+            lastSyncedBranches.akunFastMoney = JSON.stringify(akunFastMoney);
+            lastSyncedBranches.potonganSaldo = JSON.stringify(potonganSaldoMap);
+            lastSyncedBranches.jadwal = JSON.stringify(jadwalData);
+            lastSyncedBranches.catatan = JSON.stringify(catatanData);
+            lastSyncedBranches.logs = JSON.stringify(logsData);
 
             updateLogBadge();
             setTodayDateInput();
@@ -2950,8 +2986,43 @@
         }
     });
 
+    // Hemat kuota download Firebase (10GB/bln): jeda koneksi saat tab tidak aktif > 90 detik
+    let bgIdleTimer = null;
+    let isFirebasePaused = false;
+    function handleVisibilityQuotaSaver() {
+        if (document.visibilityState === 'hidden') {
+            if (bgIdleTimer) clearTimeout(bgIdleTimer);
+            bgIdleTimer = setTimeout(() => {
+                try {
+                    goOffline(db);
+                    isFirebasePaused = true;
+                } catch (e) {}
+            }, 90000);
+        } else {
+            if (bgIdleTimer) {
+                clearTimeout(bgIdleTimer);
+                bgIdleTimer = null;
+            }
+            if (isFirebasePaused) {
+                try {
+                    goOnline(db);
+                    isFirebasePaused = false;
+                } catch (e) {}
+            }
+        }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityQuotaSaver);
+    window.addEventListener('focus', handleVisibilityQuotaSaver);
+
     function saveToFirebase() {
         if (!isInitialLoaded) { alert("Sedang memuat data dari Firebase!"); return false; }
+        if (isFirebasePaused) {
+            try {
+                goOnline(db);
+                isFirebasePaused = false;
+            } catch (e) {}
+        }
+        const trimmedLogs = Array.isArray(logsData) ? logsData.slice(0, 80) : [];
         const rawPayload = {
             transaksi: transaksiJurnal,
             piutang: piutangData,
@@ -2962,11 +3033,24 @@
             potonganSaldo: potonganSaldoMap,
             jadwal: jadwalData,
             catatan: catatanData,
-            logs: logsData,
-            lastUpdated: new Date().toISOString()
+            logs: trimmedLogs
         };
         const cleanPayload = JSON.parse(JSON.stringify(rawPayload));
-        set(ref(db, 'keuanganData'), cleanPayload);
+        const diffPatch = {};
+        let changedCount = 0;
+
+        Object.keys(cleanPayload).forEach((key) => {
+            const serialized = JSON.stringify(cleanPayload[key]);
+            if (lastSyncedBranches[key] !== serialized) {
+                diffPatch[key] = cleanPayload[key];
+                lastSyncedBranches[key] = serialized;
+                changedCount++;
+            }
+        });
+
+        if (changedCount === 0) return true;
+        diffPatch.lastUpdated = new Date().toISOString();
+        update(ref(db, 'keuanganData'), diffPatch);
         return true;
     }
 
@@ -4894,30 +4978,58 @@
         );
     };
 
-    window.onChangeFilterModeJurnal = function() {
-        const mode = document.getElementById('filterModeJurnal').value;
-        const dp = document.getElementById('datePickerFilter');
-        const mp = document.getElementById('monthPickerFilter');
+    function syncJurnalFilterControls(mode, dateVal, monthVal) {
+        const fmCol = document.getElementById('filterModeJurnal');
+        const fmTop = document.getElementById('filterModeJurnalTop');
+        if (fmCol) fmCol.value = mode;
+        if (fmTop) fmTop.value = mode;
+
+        const dpColGrp = document.getElementById('datePickerGroupCol');
+        const dpTopGrp = document.getElementById('datePickerGroupTop');
+        const dpCol = document.getElementById('datePickerFilter');
+        const dpTop = document.getElementById('datePickerFilterTop');
+        const mpCol = document.getElementById('monthPickerFilter');
+        const mpTop = document.getElementById('monthPickerFilterTop');
+
+        if (mode === 'ALL') {
+            if (dpColGrp) dpColGrp.style.display = 'none';
+            if (dpTopGrp) dpTopGrp.style.display = 'none';
+            if (mpCol) mpCol.style.display = 'none';
+            if (mpTop) mpTop.style.display = 'none';
+        } else if (mode === 'MONTH') {
+            if (dpColGrp) dpColGrp.style.display = 'none';
+            if (dpTopGrp) dpTopGrp.style.display = 'none';
+            if (mpCol) {
+                mpCol.style.display = 'inline-block';
+                if (monthVal) mpCol.value = monthVal;
+            }
+            if (mpTop) {
+                mpTop.style.display = 'inline-block';
+                if (monthVal) mpTop.value = monthVal;
+            }
+        } else {
+            if (mpCol) mpCol.style.display = 'none';
+            if (mpTop) mpTop.style.display = 'none';
+            if (dpColGrp) dpColGrp.style.display = 'flex';
+            if (dpTopGrp) dpTopGrp.style.display = 'inline-flex';
+            if (dpCol && dateVal) dpCol.value = dateVal;
+            if (dpTop && dateVal) dpTop.value = dateVal;
+        }
+    }
+
+    window.onChangeFilterModeJurnal = function(passedMode) {
+        const mode = passedMode || document.getElementById('filterModeJurnal')?.value || 'DATE';
         const today = getTodayIsoStr();
 
         if (mode === 'ALL') {
             selectedDateFilter = 'ALL';
-            if (dp) dp.style.display = 'none';
-            if (mp) mp.style.display = 'none';
+            syncJurnalFilterControls('ALL', today, selectedMonthFilter);
         } else if (mode === 'MONTH') {
-            selectedMonthFilter = today.slice(0, 7);
-            if (dp) dp.style.display = 'none';
-            if (mp) {
-                mp.style.display = 'inline-block';
-                mp.value = selectedMonthFilter;
-            }
+            if (!selectedMonthFilter) selectedMonthFilter = today.slice(0, 7);
+            syncJurnalFilterControls('MONTH', today, selectedMonthFilter);
         } else {
-            selectedDateFilter = today;
-            if (mp) mp.style.display = 'none';
-            if (dp) {
-                dp.style.display = 'inline-block';
-                dp.value = today;
-            }
+            if (!selectedDateFilter || selectedDateFilter === 'ALL') selectedDateFilter = today;
+            syncJurnalFilterControls('DATE', selectedDateFilter, selectedMonthFilter);
         }
         renderJurnalTable();
     };
@@ -4925,36 +5037,39 @@
     window.filterJurnalByDatePicker = function(val) {
         if (!val) {
             selectedDateFilter = 'ALL';
-            document.getElementById('filterModeJurnal').value = 'ALL';
+            syncJurnalFilterControls('ALL', getTodayIsoStr(), selectedMonthFilter);
         } else {
             selectedDateFilter = val;
-            document.getElementById('filterModeJurnal').value = 'DATE';
+            syncJurnalFilterControls('DATE', val, selectedMonthFilter);
         }
+        renderJurnalTable();
+    };
+
+    window.shiftJurnalDateByDays = function(deltaDays) {
+        const baseStr = (!selectedDateFilter || selectedDateFilter === 'ALL') ? getTodayIsoStr() : selectedDateFilter;
+        const parts = String(baseStr).split('-').map(Number);
+        const dt = new Date(parts[0] || 2026, (parts[1] || 1) - 1, parts[2] || 1);
+        dt.setDate(dt.getDate() + deltaDays);
+        const nextIso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        selectedDateFilter = nextIso;
+        syncJurnalFilterControls('DATE', nextIso, selectedMonthFilter);
         renderJurnalTable();
     };
 
     window.filterJurnalByMonthPicker = function(val) {
         if (!val) {
             selectedDateFilter = 'ALL';
-            document.getElementById('filterModeJurnal').value = 'ALL';
+            syncJurnalFilterControls('ALL', getTodayIsoStr(), selectedMonthFilter);
         } else {
             selectedMonthFilter = val;
-            document.getElementById('filterModeJurnal').value = 'MONTH';
+            syncJurnalFilterControls('MONTH', selectedDateFilter, val);
         }
         renderJurnalTable();
     };
 
     window.jumpToJurnalDate = function(isoDate) {
         selectedDateFilter = isoDate;
-        const fm = document.getElementById('filterModeJurnal');
-        if (fm) fm.value = 'DATE';
-        const dp = document.getElementById('datePickerFilter');
-        if (dp) {
-            dp.style.display = 'inline-block';
-            dp.value = isoDate;
-        }
-        const mp = document.getElementById('monthPickerFilter');
-        if (mp) mp.style.display = 'none';
+        syncJurnalFilterControls('DATE', isoDate, selectedMonthFilter);
         renderJurnalTable();
         switchMainPage('page-transaksi');
     };
@@ -4962,15 +5077,7 @@
     window.resetJurnalFiltersToToday = function() {
         const today = getTodayIsoStr();
         selectedDateFilter = today;
-        const fm = document.getElementById('filterModeJurnal');
-        if (fm) fm.value = 'DATE';
-        const dp = document.getElementById('datePickerFilter');
-        if (dp) {
-            dp.style.display = 'inline-block';
-            dp.value = today;
-        }
-        const mp = document.getElementById('monthPickerFilter');
-        if (mp) mp.style.display = 'none';
+        syncJurnalFilterControls('DATE', today, today.slice(0, 7));
         const kf = document.getElementById('katFilterJurnal');
         if (kf) kf.value = 'ALL';
         const mf = document.getElementById('masukFilterJurnal');
@@ -5031,7 +5138,10 @@
             );
         }
 
-        document.getElementById('jurnalCountBadge').innerText = `${filteredList.length} TRX`;
+        const badgeSuffix = mode === 'DATE' && selectedDateFilter !== 'ALL'
+            ? ` (${selectedDateFilter})`
+            : (mode === 'MONTH' ? ` (${selectedMonthFilter})` : ' (SEMUA)');
+        document.getElementById('jurnalCountBadge').innerText = `${filteredList.length} TRX${badgeSuffix}`;
 
         if (filteredList.length === 0) {
             bJurnal.innerHTML = `<tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:14px;">Tidak ada transaksi pada tanggal/filter ini.</td></tr>`;
